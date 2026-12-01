@@ -12,7 +12,7 @@ public:
     void jalan();
 
 private:
-    enum class Status { Menu, Aturan, Bermain, Jeda, KonfirmasiKeluar };
+    enum class Status { Menu, Aturan, Bermain, Jeda, KonfirmasiKeluar, Selesai};
 
     sf::RenderWindow window;
     Meja meja;
@@ -41,6 +41,12 @@ private:
     std::string notifTeks;
     float notifSisa = 0.f;
 
+    //layar pemenang
+    std::string pemenang;
+    std::string alasanMenang;
+    sf::FloatRect tombolMainLagi, tombolMenuSelesai;
+    bool hoverMainLagi = false, hoverMenuSelesai = false;
+
     bool hoverTombol = false;
     bool hoverLanjut = false;
     bool hoverKembali = false;
@@ -56,6 +62,7 @@ private:
 
     void renderJeda();
     void renderKonfirmasi();
+    void renderSelesai();
     void bukaJeda();
     void lanjutDariJeda();
     void keluarKeMenu();

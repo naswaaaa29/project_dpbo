@@ -30,6 +30,8 @@ void Meja::buatLubang() {
 void Meja::susunBola() {
     bola.clear();
     masukTerakhir.clear();
+    putihMasukTerakhir = false;
+    kontakPertamaTerakhir = -1;
     sf::FloatRect m = areaMain();
     float cy = m.top + m.height / 2.f;
     float r = 11.f;
@@ -73,9 +75,17 @@ void Meja::update(float dt) {
 }
 
 void Meja::cekTabrakanBola() {
-    for (size_t i = 0; i < bola.size(); ++i)
-        for (size_t j = i + 1; j < bola.size(); ++j)
-            bola[i].tabrak(bola[j]);
+    for (size_t i = 0; i < bola.size(); ++i) {
+        for (size_t j = i + 1; j < bola.size(); ++j) {
+            bool kena = bola[i].tabrak(bola[j]);
+            if (kena && kontakPertamaTerakhir == -1) {
+                if (bola[i].jenis() == Jenis::putih)
+                    kontakPertamaTerakhir = bola[j].nomor();
+                else if (bola[j].jenis() == Jenis::putih)
+                    kontakPertamaTerakhir = bola[i].nomor();
+            }
+        }
+    }
 }
 
 void Meja::cekLubang() {
@@ -104,6 +114,18 @@ sf::Vector2f Meja::posisiAwalPutih() const {
 std::vector<int> Meja::ambilBolaMasuk() {
     std::vector<int> hasil = masukTerakhir;
     masukTerakhir.clear();
+    return hasil;
+}
+
+bool Meja::ambilBolaPutihMasuk() {
+    bool hasil = putihMasukTerakhir;
+    putihMasukTerakhir = false;
+    return hasil;
+}
+
+int Meja::ambilKontakPertama() {
+    int hasil = kontakPertamaTerakhir;
+    kontakPertamaTerakhir = -1;
     return hasil;
 }
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <vector>
 #include "jenis.h"
 
@@ -17,14 +18,20 @@ enum class HasilGiliran {
 class Aturan {
     private:
         static Kelompok kelompokDari(Jenis j);
+        static Jenis jenisDariNomor(int nomor);
         int sisaBolaKelompok(const Pemain& p, const Meja& meja) const;
 
-        std::vector<Jenis> masukTembakanIni;   // jenis bola apa yg masuk pada tembakan saat ini
-        
+        std::vector<Jenis> masukTembakanIni;   
+        int kontakPertama = -1;               
+        std::string alasan;                   
+
     public:
         void bolaMasuk(const Bola& b);
 
+        void catatKontakPertama(int nomor);
         HasilGiliran evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja);
+
+        const std::string& alasanTerakhir() const { return alasan; }
 
         void reset();
 };

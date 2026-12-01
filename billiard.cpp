@@ -103,6 +103,8 @@ Billiard::Billiard()
     tombolKeluarJeda = sf::FloatRect(350.f, 325.f, 300.f, 56.f);
     tombolYa = sf::FloatRect(320.f, 320.f, 170.f, 52.f);
     tombolTidak = sf::FloatRect(510.f, 320.f, 170.f, 52.f);
+    tombolMenuSelesai = sf::FloatRect(320.f, 365.f, 170.f, 52.f);
+    tombolMainLagi = sf::FloatRect(510.f, 365.f, 170.f, 52.f);
 
     aktif = &pemain;
     
@@ -252,6 +254,38 @@ void Billiard::prosesEvent() {
                 }
             }
         }
+
+        else if (status == Status::Selesai) {
+            if (event.type == sf::Event::KeyPressed &&
+                (event.key.code == sf::Keyboard::Return ||
+                 event.key.code == sf::Keyboard::Space)) {
+                mulaiGame();
+            }
+
+            else if (event.type == sf::Event::KeyPressed &&
+                     event.key.code == sf::Keyboard::Escape) {
+                keluarKeMenu();
+            }
+
+            else if (event.type == sf::Event::MouseMoved) {
+                sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
+                hoverMainLagi = tombolMainLagi.contains(m);
+                hoverMenuSelesai = tombolMenuSelesai.contains(m);
+            }
+
+            else if (event.type == sf::Event::MouseButtonReleased &&
+                     event.mouseButton.button == sf::Mouse::Left) {
+                sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
+
+                if (tombolMainLagi.contains(m)) {
+                    mulaiGame();
+                }
+
+                else if (tombolMenuSelesai.contains(m)) {
+                    keluarKeMenu();
+                }
+            }
+        }
     }
 }
 
@@ -269,6 +303,9 @@ void Billiard::mulaiGame() {
 
     tembakanBerjalan = false;
     notifSisa = 0.f;
+    pemenang.clear();
+    alasanMenang.clear();
+    hoverMainLagi = hoverMenuSelesai = false;
 
     status = Status::Bermain;
     jam.restart();
@@ -313,10 +350,39 @@ void Billiard::selesaiTembakan() {
         }
     }
 
+    if (meja.ambilBolaPutihMasuk()) {
+        if (Bola* putih = meja.bolaPutih())
+            aturan.bolaMasuk(*putih);
+    }
+    int kontak = meja.ambilKontakPertama();
+    if (kontak != -1)
+        aturan.catatKontakPertama(kontak);
+
     Pemain* lawan = (aktif == &pemain) ? &pemain2 : &pemain;
     bool belumPunyaKelompok = (aktif ->kelompok() == Kelompok::belum);
 
     HasilGiliran hasil = aturan.evaluasi(*aktif, *lawan, meja);
+
+    if (hasil == HasilGiliran::PenembakMenang) {
+        pemenang = aktif->nama();
+        alasanMenang = aktif->nama() + ": " + aturan.alasanTerakhir() + ".";
+        status = Status::Selesai;
+        return;
+    }
+
+    if (hasil == HasilGiliran::PenembakKalah) {
+        pemenang = lawan->nama();
+        alasanMenang = aktif->nama() + ": " + aturan.alasanTerakhir() + ".";
+        status = Status::Selesai;
+        return;
+    }
+
+    if (hasil == HasilGiliran::PelanggaranGantiGiliran) {
+        notifTeks = "Pelanggaran! " + aturan.alasanTerakhir() + ".";
+        notifSisa = 3.5f;
+        gantiGiliran();
+        return;
+    }
 
     if (belumPunyaKelompok && aktif->kelompok() != Kelompok::belum) {
         notifTeks = aktif->nama() + " mendapat bola " + namaKelompok(aktif->kelompok()) + "  |  " + lawan->nama() + " mendapat bola " + namaKelompok(lawan ->kelompok());
@@ -337,6 +403,7 @@ void Billiard::update(float dt) {
     if (!meja.semuaBolaBerhenti()) return;
 
     if(tembakanBerjalan) selesaiTembakan();
+    if (status != Status::Bermain) return;
 
     Tembakan t;
     bool menembak = aktif-> ambilTembakan(meja, window, t);
@@ -347,6 +414,7 @@ void Billiard::update(float dt) {
         if (Bola* putih = meja.bolaPutih()) {
             stik.aturBidik(t);
             stik.pukul(*putih);
+            tembakanBerjalan = true;
         }
     }
 }
@@ -376,6 +444,7 @@ void Billiard::render() {
 
     if (status == Status::Jeda) renderJeda();
     else if (status == Status::KonfirmasiKeluar) renderKonfirmasi();
+    else if (status == Status::Selesai) renderSelesai();
 
     window.display();
 }
@@ -491,6 +560,36 @@ void Billiard::renderKonfirmasi() {
                  sf::Color(75, 85, 95), sf::Color(100, 110, 120), hoverTidak);
 }
 
+void Billiard::renderSelesai() {
+    sf::RectangleShape gelap({1000.f, 600.f});
+    gelap.setFillColor(sf::Color(0, 0, 0, 170));
+    window.draw(gelap);
+
+    gambarRoundRect(window, sf::FloatRect(280.f, 150.f, 440.f, 300.f), 24.f, sf::Color(32, 35, 45, 248));
+
+    if (adaFont) {
+        sf::Text judul("PEMENANG", font, 42);
+        judul.setFillColor(sf::Color(46, 204, 113));
+        teksTengah(judul, 500.f, 205.f);
+        window.draw(judul);
+
+        sf::Text nama(pemenang, font, 44);
+        nama.setFillColor(sf::Color::White);
+        teksTengah(nama, 500.f, 262.f);
+        window.draw(nama);
+
+        sf::Text alasan(alasanMenang, font, 15);
+        alasan.setFillColor(sf::Color(190, 195, 205));
+        teksTengah(alasan, 500.f, 318.f);
+        window.draw(alasan);
+    }
+
+    gambarTombol(window, font, adaFont, tombolMenuSelesai, "MENU", 20,
+                 sf::Color(75, 85, 95), sf::Color(100, 110, 120), hoverMenuSelesai);
+    gambarTombol(window, font, adaFont, tombolMainLagi, "MAIN LAGI", 20,
+                 sf::Color(39, 174, 96), sf::Color(46, 204, 113), hoverMainLagi);
+}
+
 void Billiard::renderAturan() {
     window.clear(sf::Color(24, 26, 34));
     sf::FloatRect kartu(180.f, 80.f, 640.f, 440.f);
@@ -534,13 +633,13 @@ void Billiard::renderAturan() {
         d2.setPosition(250.f, 313.f);
         window.draw(d2);
 
-        sf::Text r3("GAME TIPS", font, 22);
+        sf::Text r3("PELANGGARAN", font, 22);
         r3.setFillColor(sf::Color::White);
         r3.setPosition(250.f, 365.f);
         window.draw(r3);
 
         sf::Text d3(
-            "Atur arah dan kekuatan tembakan dengan hati-hati.",
+            "Putih masuk, tidak kena bola, atau kena lawan duluan: giliran pindah.",
             font, 15
         );
         d3.setFillColor(sf::Color(190, 195, 205));
