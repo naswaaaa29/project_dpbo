@@ -71,6 +71,7 @@ private:
     void gambarPanelKelompok();
     void gambarTombolJeda();
     void gambarNotif();
+    void gambarStatus(); 
 
     void mulaiGame();
 };

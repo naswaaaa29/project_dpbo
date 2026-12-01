@@ -94,6 +94,7 @@ void Meja::cekLubang() {
         for (const auto& l : lubang) {
             if (l.cekBolaMasuk(b)) {
                 if (b.jenis() == Jenis::putih) {
+                	putihMasukTerakhir = true; // week 5 pencatatan bola putih masuk
                     b.kembaliKeMeja(posisiAwalPutih());
                 } else {
                     masukTerakhir.push_back(b.nomor());
@@ -156,4 +157,14 @@ void Meja::gambar(sf::RenderWindow& window) const {
 
     for (const auto& l : lubang) l.gambar(window);
     for (const auto& b : bola)   b.gambar(window);
+}
+
+int Meja::sisaBola(Kelompok k) const { // minggu 5
+    int sisa = 0;
+    for (const auto& b : bola) {
+        if (!b.diMeja()) continue;
+        if (k == Kelompok::polos && b.jenis() == Jenis::polos) sisa++;
+        if (k == Kelompok::strip && b.jenis() == Jenis::strip) sisa++;
+    }
+    return sisa;
 }

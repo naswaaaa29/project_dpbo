@@ -333,9 +333,14 @@ void Billiard::keluarKeMenu() {
 
 void Billiard::gantiGiliran() {
     Pemain* lawan = (aktif == &pemain) ? &pemain2 : &pemain;
-    aktif -> setGiliran(false);
+    aktif->setGiliran(false);
     lawan->setGiliran(true);
     aktif = lawan;
+
+    if (notifSisa <= 0.f) {          // jangan timpa notif foul / kelompok
+        notifTeks = "Giliran " + aktif->nama();
+        notifSisa = 2.f;
+    }
 }
 
 void Billiard::selesaiTembakan() {
@@ -441,6 +446,7 @@ void Billiard::render() {
     gambarPanelKelompok();
     if(status == Status::Bermain) gambarTombolJeda();
     gambarNotif();
+    gambarStatus();
 
     if (status == Status::Jeda) renderJeda();
     else if (status == Status::KonfirmasiKeluar) renderKonfirmasi();
@@ -486,13 +492,20 @@ void Billiard::gambarPanelKelompok() {
             nama.setPosition(kartu.left + 48.f, kartu.top + 4.f);
             window.draw(nama);
 
-            std::string ket = (p.kelompok() == Kelompok::belum)
-                ? std::string("Kelompok belum ditentukan")
-                : std::string(namaKelompok(p.kelompok())) + "   " + std::to_string(p.jumlahMasuk()) + "/7";
-            sf::Text t2(ket, font, 13);
-            t2.setFillColor(sf::Color(170, 176, 188));
-            t2.setPosition(kartu.left + 48.f, kartu.top + 23.f);
-            window.draw(t2);
+            std::string ket; // week 5
+			if (p.kelompok() == Kelompok::belum) {
+			    ket = "Kelompok belum ditentukan";
+			} else {
+			    int sisa = meja.sisaBola(p.kelompok());
+			    ket = std::string(namaKelompok(p.kelompok())) + "   " +
+			          std::to_string(7 - sisa) + "/7";
+			    if (sisa == 0) ket += "   Target: BOLA 8";
+			}
+			
+			sf::Text teksKet(ket, font, 12);
+			teksKet.setFillColor(sf::Color(170, 176, 188));
+			teksKet.setPosition(kartu.left + 48.f, kartu.top + 23.f);
+			window.draw(teksKet);
         }
     }
 }
@@ -582,6 +595,14 @@ void Billiard::renderSelesai() {
         alasan.setFillColor(sf::Color(190, 195, 205));
         teksTengah(alasan, 500.f, 318.f);
         window.draw(alasan);
+        
+        std::string skor = pemain.nama() + " " + std::to_string(7 - meja.sisaBola(pemain.kelompok())) + "/7"
+                 + "   -   " +
+                   pemain2.nama() + " " + std::to_string(7 - meja.sisaBola(pemain2.kelompok())) + "/7";
+		sf::Text sk(skor, font, 16);
+		sk.setFillColor(sf::Color(236, 240, 244));
+		teksTengah(sk, 500.f, 350.f);
+		window.draw(sk); // week 5
     }
 
     gambarTombol(window, font, adaFont, tombolMenuSelesai, "MENU", 20,
@@ -753,4 +774,16 @@ void Billiard::renderMenu() {
     }
 
     window.display();
+}
+
+void Billiard::gambarStatus() { // week 5
+    if (!adaFont || status != Status::Bermain || notifSisa > 0.f) return;
+
+    std::string teks = "Giliran: " + aktif->nama();
+    teks += meja.semuaBolaBerhenti() ? "  |  Bidik & tembak" : "  |  Bola bergerak...";
+
+    sf::Text t(teks, font, 16);
+    t.setFillColor(sf::Color(236, 240, 244));
+    teksTengah(t, 500.f, 34.f);
+    window.draw(t);
 }

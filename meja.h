@@ -5,7 +5,7 @@
 #include "lubang.h"
 
 class Meja {
-public:
+public:	
     Meja(sf::Vector2f posisi, sf::Vector2f ukuran);
 
     void susunBola();
@@ -22,6 +22,8 @@ public:
 
     int ambilKontakPertama();
     sf::FloatRect areaMain() const;        // area hijau (dalam bantalan)
+    
+    int sisaBola(Kelompok k) const; // minggu 5
 
 private:
     sf::Vector2f pos;        
