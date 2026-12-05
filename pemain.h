@@ -1,4 +1,5 @@
 #pragma once
+#include <random>
 #include <string>
 #include <SFML/System.hpp>
 #include "jenis.h"
@@ -70,8 +71,8 @@ class PemainManusia : public Pemain {
         PemainManusia(const std::string& nama) : Pemain(nama) {}
 
         bool ambilTembakan(const Meja& meja,
-                        const sf::RenderWindow& window,
-                        Tembakan& hasil) override;
+        const sf::RenderWindow& window,
+        Tembakan& hasil) override;
 
         void batalkanTembakan() override { menahan = false; kekuatan = 0.f; bidik.kekuatan = 0.f; }
 
@@ -83,10 +84,25 @@ class PemainManusia : public Pemain {
 
 class PemainBot : public Pemain {
     public:
-        PemainBot(const std::string& nama) : Pemain(nama) {}
+        PemainBot(const std::string& nama) : Pemain(nama), rng(std::random_device{}()) {}
 
         bool ambilTembakan(const Meja& meja, const sf::RenderWindow& window, Tembakan& hasil) override;
 
+        void setTingkatKesulitan(float t) {
+            tingkatKesulitan = t < 0.f ? 0.f : (t > 1.f ? 1.f : t);
+        }
+        float tingkatKesulitanBot() const { return tingkatKesulitan; }
+
+        void batalkanTembakan() override { rencanaSiap = false; bidik.kekuatan = 0.f; }
+
+        void siapkanGiliran() { rencanaSiap = false; jamTunggu.restart(); }
+
     private:
-        const Bola* pilihTarget(const Meja& meja) const;
+        Tembakan hitungTembakan(const Meja& meja) const;
+
+        sf::Clock jamTunggu;
+        bool rencanaSiap = false;
+        Tembakan rencana{0.f, 0.f};
+        float tingkatKesulitan = 0.5f;
+        mutable std::mt19937 rng;
 };

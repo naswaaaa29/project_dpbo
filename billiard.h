@@ -12,15 +12,23 @@ public:
     void jalan();
 
 private:
-    enum class Status { Menu, Aturan, Bermain, Jeda, KonfirmasiKeluar, Selesai};
+    enum class Status { Menu, Aturan, Bermain, Jeda, KonfirmasiKeluar, Selesai };
+    enum class ModeMain { DuaPemain, VsBot };
 
     sf::RenderWindow window;
     Meja meja;
     Stik stik;
     PemainManusia pemain;
     PemainManusia pemain2;
+    PemainBot bot;
     Pemain* aktif = nullptr;
     Aturan aturan;
+    ModeMain mode = ModeMain::DuaPemain;
+
+    int tembakanManusia = 0;
+    int bolaMasukManusia = 0;
+    int pelanggaranManusia = 0;
+    float tingkatBot = 0.5f;
 
     sf::Clock jam;
     Status status = Status::Menu;
@@ -29,6 +37,7 @@ private:
 
     // Tombol menu
     sf::FloatRect tombolMulai;
+    sf::FloatRect tombolVsBot;
     sf::FloatRect tombolLanjut;
     sf::FloatRect tombolKembali;
 
@@ -48,6 +57,7 @@ private:
     bool hoverMainLagi = false, hoverMenuSelesai = false;
 
     bool hoverTombol = false;
+    bool hoverVsBot = false;
     bool hoverLanjut = false;
     bool hoverKembali = false;
 
@@ -68,6 +78,9 @@ private:
     void keluarKeMenu();
     void selesaiTembakan();
     void gantiGiliran();
+    Pemain* pemainKedua();
+    Pemain* lawanDari(Pemain* p);
+    void perbaruiKesulitanBot(HasilGiliran hasil, int masukBaru);
     void gambarPanelKelompok();
     void gambarTombolJeda();
     void gambarNotif();
