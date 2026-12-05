@@ -71,8 +71,8 @@ class PemainManusia : public Pemain {
         PemainManusia(const std::string& nama) : Pemain(nama) {}
 
         bool ambilTembakan(const Meja& meja,
-        const sf::RenderWindow& window,
-        Tembakan& hasil) override;
+            const sf::RenderWindow& window,
+            Tembakan& hasil) override;
 
         void batalkanTembakan() override { menahan = false; kekuatan = 0.f; bidik.kekuatan = 0.f; }
 

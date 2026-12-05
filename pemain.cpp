@@ -76,7 +76,7 @@ Kelompok kelompokDariJenis(Jenis j) {
 }
 
 bool jalurTerhalang(const Meja& meja, sf::Vector2f a, sf::Vector2f b,
-    const Bola* abaikan1, const Bola* abaikan2) {
+                   const Bola* abaikan1, const Bola* abaikan2) {
     sf::Vector2f ab = kurang(b, a);
     float panjangAB = panjang(ab);
     if (panjangAB <= 0.0001f) return false;
@@ -95,7 +95,7 @@ bool jalurTerhalang(const Meja& meja, sf::Vector2f a, sf::Vector2f b,
     return false;
 }
 
-}
+} 
 
 Tembakan PemainBot::hitungTembakan(const Meja& meja) const {
     const Bola* putih = nullptr;
