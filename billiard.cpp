@@ -1,6 +1,7 @@
 #include "billiard.h"
 #include <algorithm>
 #include <string>
+#include "suara.h"
 
 static void teksTengah(sf::Text& t, float cx, float cy) {
     sf::FloatRect b = t.getLocalBounds();
@@ -114,6 +115,9 @@ Billiard::Billiard()
         font.loadFromFile("C:/Windows/Fonts/arialbd.ttf")  ||
         font.loadFromFile("C:/Windows/Fonts/segoeui.ttf")  ||
         font.loadFromFile("C:/Windows/Fonts/arial.ttf");
+    
+    Suara::muat("sfx");
+    Suara::setVolume(80.f);
 }
 
 void Billiard::jalan() {
@@ -132,6 +136,13 @@ void Billiard::prosesEvent() {
 
         if (event.type == sf::Event::Closed) {
             window.close();
+            continue;
+        }
+
+        // SFX: tombol M membisukan / menyalakan seluruh suara.
+        if (event.type == sf::Event::KeyPressed &&
+            event.key.code == sf::Keyboard::M) {
+            Suara::alihkanBisu();
             continue;
         }
 
@@ -155,10 +166,12 @@ void Billiard::prosesEvent() {
                 );
 
                 if (tombolMulai.contains(m)) {
+                    Suara::klik();
                     mode = ModeMain::DuaPemain;
                     status = Status::Aturan;
                 }
                 else if (tombolVsBot.contains(m)) {
+                    Suara::klik();
                     mode = ModeMain::VsBot;
                     status = Status::Aturan;
                 }
@@ -191,10 +204,12 @@ void Billiard::prosesEvent() {
                 );
 
                 if (tombolKembali.contains(m)) {
+                    Suara::klik();
                     status = Status::Menu;
                 }
 
                 else if (tombolLanjut.contains(m)) {
+                    Suara::klik();
                     mulaiGame();
                 }
             }
@@ -234,6 +249,7 @@ void Billiard::prosesEvent() {
                 }
                 
                 else if (tombolKeluarJeda.contains(m)) {
+                    Suara::klik();
                     hoverYa = hoverTidak = false;
                     status = Status::KonfirmasiKeluar;
                 }
@@ -254,10 +270,12 @@ void Billiard::prosesEvent() {
                 sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
                 
                 if (tombolYa.contains(m)) {
+                    Suara::klik();
                     keluarKeMenu();
                 }
                 
                 else if (tombolTidak.contains(m)) {
+                    Suara::klik();
                     status = Status::Jeda;
                 }
             }
@@ -286,10 +304,12 @@ void Billiard::prosesEvent() {
                 sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
 
                 if (tombolMainLagi.contains(m)) {
+                    Suara::klik();
                     mulaiGame();
                 }
 
                 else if (tombolMenuSelesai.contains(m)) {
+                    Suara::klik();
                     keluarKeMenu();
                 }
             }
@@ -355,6 +375,7 @@ void Billiard::mulaiGame() {
 }
 
 void Billiard::bukaJeda() {
+    Suara::jeda();
     aktif -> batalkanTembakan();
     hoverJeda = false;
     hoverLanjutkan = hoverKeluarJeda = false;
@@ -362,6 +383,7 @@ void Billiard::bukaJeda() {
 }
 
 void Billiard::lanjutDariJeda(){
+    Suara::jeda();
     status = Status::Bermain;
     jam.restart();
 }
@@ -415,6 +437,7 @@ void Billiard::selesaiTembakan() {
     if (hasil == HasilGiliran::PenembakMenang) {
         pemenang = aktif->nama();
         alasanMenang = aktif->nama() + ": " + aturan.alasanTerakhir() + ".";
+        Suara::menang();
         status = Status::Selesai;
         return;
     }
@@ -422,6 +445,7 @@ void Billiard::selesaiTembakan() {
     if (hasil == HasilGiliran::PenembakKalah) {
         pemenang = lawan->nama();
         alasanMenang = aktif->nama() + ": " + aturan.alasanTerakhir() + ".";
+        Suara::kalah();
         status = Status::Selesai;
         return;
     }
@@ -429,6 +453,7 @@ void Billiard::selesaiTembakan() {
     if (hasil == HasilGiliran::PelanggaranGantiGiliran) {
         notifTeks = "Pelanggaran! " + aturan.alasanTerakhir() + ".";
         notifSisa = 3.5f;
+        Suara::pelanggaran();
         gantiGiliran();
         return;
     }

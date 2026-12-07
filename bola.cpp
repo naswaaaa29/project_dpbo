@@ -1,5 +1,6 @@
 #include "bola.h"
 #include <cmath>
+#include "suara.h"
 
 Bola::Bola(int nomor, Jenis jenis, sf::Vector2f posisi)
     : nomorBola(nomor), jenisBola(jenis), pos(posisi) {}
@@ -42,29 +43,37 @@ void Bola::cekDinding(sf::FloatRect batas) {
     // dinding kiri
     if (pos.x - jari < batas.left) {
         pos.x = batas.left + jari;
-        if (vel.x < 0.f)
+        if (vel.x < 0.f) {
+            Suara::tabrakanDinding(-vel.x);   // tambahan
             vel.x = -vel.x * restitusi;
+        }
     }
 
     // dinding kanan
     if (pos.x + jari > batas.left + batas.width) {
         pos.x = batas.left + batas.width - jari;
-        if (vel.x > 0.f)
+        if (vel.x > 0.f){
+            Suara::tabrakanDinding(vel.x);
             vel.x = -vel.x * restitusi;
+        }
     }
 
     // dinding atas
     if (pos.y - jari < batas.top) {
         pos.y = batas.top + jari;
-        if (vel.y < 0.f)
+        if (vel.y < 0.f){
+            Suara::tabrakanDinding(-vel.y);
             vel.y = -vel.y * restitusi;
+        }
     }
 
     // dnding bawah
     if (pos.y + jari > batas.top + batas.height) {
         pos.y = batas.top + batas.height - jari;
-        if (vel.y > 0.f)
+        if (vel.y > 0.f){
+            Suara::tabrakanDinding(vel.y);
             vel.y = -vel.y * restitusi;
+        }
     }
 }
 
@@ -89,6 +98,8 @@ bool Bola::tabrak(Bola& lain) {
     //Seberapa cepat keduanya saling mendekat
     float vRel = (vel.x - lain.vel.x) * n.x + (vel.y - lain.vel.y) * n.y;
     if (vRel <= 0.f) return false;
+
+    Suara::tabrakanBola(vRel);
 
     //Pertukaran kecepatan searah n
     float impuls = vRel * (1.f + restitusi) / 2.f;

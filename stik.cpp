@@ -1,12 +1,14 @@
 #include "stik.h"
 #include "bola.h"
 #include <cmath>
+#include "suara.h"
 
 void Stik::pukul(Bola& putih) {
     float laju = bidik.kekuatan * lajuMaks;
     sf::Vector2f v(std::cos(bidik.sudut) * laju,
                    std::sin(bidik.sudut) * laju);
     putih.setKecepatan(v);
+    Suara::pukulan(bidik.kekuatan);
 }
 
 void Stik::gambar(sf::RenderWindow& window, const Bola& putih) const {

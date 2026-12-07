@@ -1,5 +1,6 @@
 #include "meja.h"
 #include <cmath>
+#include "suara.h"
 
 Meja::Meja(sf::Vector2f posisi, sf::Vector2f ukuran)
     : pos(posisi), ukuran(ukuran) {
@@ -95,8 +96,10 @@ void Meja::cekLubang() {
             if (l.cekBolaMasuk(b)) {
                 if (b.jenis() == Jenis::putih) {
                 	putihMasukTerakhir = true; // week 5 pencatatan bola putih masuk
+                    Suara::bolaMasuk(true);
                     b.kembaliKeMeja(posisiAwalPutih());
                 } else {
+                    Suara::bolaMasuk(false);
                     masukTerakhir.push_back(b.nomor());
                     b.masukkan();
                 }
