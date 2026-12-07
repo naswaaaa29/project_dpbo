@@ -1,5 +1,6 @@
 #include "billiard.h"
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include "suara.h"
 
@@ -10,6 +11,7 @@ static void teksTengah(sf::Text& t, float cx, float cy) {
 }
 
 static void gambarRoundRect(sf::RenderWindow& w, sf::FloatRect r, float rad, sf::Color col) {
+    rad = std::min(rad, std::min(r.width, r.height) / 2.f);
     sf::RectangleShape h({r.width - 2.f * rad, r.height});
     h.setPosition(r.left + rad, r.top);
     h.setFillColor(col);
@@ -30,17 +32,47 @@ static void gambarRoundRect(sf::RenderWindow& w, sf::FloatRect r, float rad, sf:
     }
 }
 
-static void gambarBolaHias(sf::RenderWindow& w, sf::Vector2f p, float r, sf::Color c) {
+static void gambarBolaHias(sf::RenderWindow& w, const sf::Font& f, bool adaFont,
+                           sf::Vector2f p, float r, sf::Color c, int nomor, bool strip = false) {
+    sf::CircleShape sh(r);
+    sh.setOrigin(r, r);
+    sh.setPosition(p.x + 3.f, p.y + 5.f);
+    sh.setFillColor(sf::Color(0, 0, 0, 95));
+    w.draw(sh);
+
     sf::CircleShape b(r);
     b.setOrigin(r, r);
     b.setPosition(p);
-    b.setFillColor(c);
+    b.setFillColor(strip ? sf::Color(240, 240, 240) : c);
     w.draw(b);
 
-    sf::CircleShape hl(r * 0.35f);
-    hl.setOrigin(r * 0.35f, r * 0.35f);
-    hl.setPosition(p.x - r * 0.3f, p.y - r * 0.35f);
-    hl.setFillColor(sf::Color(255, 255, 255, 90));
+    if (strip) {
+        sf::RectangleShape pita({1.75f * r, r});
+        pita.setOrigin(0.875f * r, r / 2.f);
+        pita.setPosition(p);
+        pita.setFillColor(c);
+        w.draw(pita);
+    }
+
+    if (nomor > 0) {
+        sf::CircleShape tengah(r * 0.48f);
+        tengah.setOrigin(r * 0.48f, r * 0.48f);
+        tengah.setPosition(p);
+        tengah.setFillColor(sf::Color(248, 248, 248));
+        w.draw(tengah);
+
+        if (adaFont) {
+            sf::Text txt(std::to_string(nomor), f, (unsigned)(r * 0.72f));
+            txt.setFillColor(sf::Color(20, 22, 26));
+            teksTengah(txt, p.x, p.y);
+            w.draw(txt);
+        }
+    }
+
+    sf::CircleShape hl(r * 0.28f);
+    hl.setOrigin(r * 0.28f, r * 0.28f);
+    hl.setPosition(p.x - r * 0.32f, p.y - r * 0.34f);
+    hl.setFillColor(sf::Color(255, 255, 255, 70));
     w.draw(hl);
 }
 
@@ -58,9 +90,7 @@ static void gambarIkonKelompok(sf::RenderWindow& w, sf::Vector2f p, float r, Kel
     if (k == Kelompok::polos) {
         c.setFillColor(sf::Color(210, 40, 40));
         w.draw(c);
-    } 
-    
-    else if (k == Kelompok::strip) {
+    } else if (k == Kelompok::strip) {
         c.setFillColor(sf::Color(245, 245, 245));
         w.draw(c);
         sf::RectangleShape pita({1.7f * r, r});
@@ -68,23 +98,94 @@ static void gambarIkonKelompok(sf::RenderWindow& w, sf::Vector2f p, float r, Kel
         pita.setPosition(p);
         pita.setFillColor(sf::Color(210, 40, 40));
         w.draw(pita);
-    } 
-    
-    else {
-        c.setFillColor(sf::Color(60, 64, 74));
+    } else {
+        c.setFillColor(sf::Color(52, 56, 66));
         c.setOutlineThickness(2.f);
-        c.setOutlineColor(sf::Color(110, 116, 128));
+        c.setOutlineColor(sf::Color(95, 102, 115));
         w.draw(c);
     }
 }
 
-static void gambarTombol(sf::RenderWindow& w, const sf::Font& f, bool adaFont, sf::FloatRect r, const char* label, unsigned ukuran, sf::Color normal, sf::Color sorot, bool hover) {
-    gambarRoundRect(w, r, 14.f, hover ? sorot : normal);
+static void gambarIkonTombol(sf::RenderWindow& w, sf::Vector2f c, int jenis, sf::Color col) {
+    if (jenis == 1) { // Segitiga Play
+        sf::ConvexShape tri(3);
+        tri.setPoint(0, {c.x - 5.f, c.y - 7.f});
+        tri.setPoint(1, {c.x - 5.f, c.y + 7.f});
+        tri.setPoint(2, {c.x + 7.f, c.y});
+        tri.setFillColor(col);
+        w.draw(tri);
+    } else if (jenis == 2) { // Ikon Bot
+        sf::RectangleShape kepala({16.f, 12.f});
+        kepala.setOrigin(8.f, 6.f);
+        kepala.setPosition(c.x, c.y + 1.f);
+        kepala.setFillColor(sf::Color::Transparent);
+        kepala.setOutlineThickness(1.8f);
+        kepala.setOutlineColor(col);
+        w.draw(kepala);
+
+        sf::RectangleShape antena({2.f, 4.f});
+        antena.setPosition(c.x - 1.f, c.y - 9.f);
+        antena.setFillColor(col);
+        w.draw(antena);
+
+        for (float dx : {-3.5f, 3.5f}) {
+            sf::CircleShape mata(1.5f);
+            mata.setOrigin(1.5f, 1.5f);
+            mata.setPosition(c.x + dx, c.y + 1.f);
+            mata.setFillColor(col);
+            w.draw(mata);
+        }
+    } else if (jenis == 3) { // Panah Kiri (Back)
+        sf::RectangleShape garis({11.f, 2.f});
+        garis.setOrigin(5.5f, 1.f);
+        garis.setPosition(c.x + 1.f, c.y);
+        garis.setFillColor(col);
+        w.draw(garis);
+
+        sf::ConvexShape ujung(3);
+        ujung.setPoint(0, {c.x - 6.f, c.y});
+        ujung.setPoint(1, {c.x - 1.f, c.y - 4.f});
+        ujung.setPoint(2, {c.x - 1.f, c.y + 4.f});
+        ujung.setFillColor(col);
+        w.draw(ujung);
+    } else if (jenis == 4) { // Ikon Keluar
+        sf::RectangleShape pintu({10.f, 14.f});
+        pintu.setOrigin(5.f, 7.f);
+        pintu.setPosition(c.x - 2.f, c.y);
+        pintu.setFillColor(sf::Color::Transparent);
+        pintu.setOutlineThickness(1.8f);
+        pintu.setOutlineColor(col);
+        w.draw(pintu);
+
+        sf::RectangleShape panah({8.f, 2.f});
+        panah.setPosition(c.x, c.y - 1.f);
+        panah.setFillColor(col);
+        w.draw(panah);
+    }
+}
+
+static void gambarTombol(sf::RenderWindow& w, const sf::Font& f, bool adaFont,
+                         sf::FloatRect r, const char* label, unsigned ukuran,
+                         sf::Color normal, sf::Color sorot, bool hover,
+                         int ikon = 0, sf::Color border = sf::Color::Transparent) {
+    float rad = r.height / 2.f;
+    if (border != sf::Color::Transparent) {
+        gambarRoundRect(w, sf::FloatRect(r.left - 1.5f, r.top - 1.5f, r.width + 3.f, r.height + 3.f),
+                        rad + 1.5f, border);
+    }
+    gambarRoundRect(w, r, rad, hover ? sorot : normal);
+
     if (adaFont) {
         sf::Text t(label, f, ukuran);
         t.setFillColor(sf::Color::White);
-        teksTengah(t, r.left + r.width / 2.f, r.top + r.height / 2.f);
+        float offsetIkon = (ikon > 0) ? 12.f : 0.f;
+        teksTengah(t, r.left + r.width / 2.f + offsetIkon, r.top + r.height / 2.f);
         w.draw(t);
+
+        if (ikon > 0) {
+            sf::FloatRect tb = t.getGlobalBounds();
+            gambarIkonTombol(w, {tb.left - 16.f, r.top + r.height / 2.f}, ikon, sf::Color::White);
+        }
     }
 }
 
@@ -97,8 +198,8 @@ Billiard::Billiard()
 
     tombolMulai = sf::FloatRect(380.f, 292.f, 240.f, 52.f);
     tombolVsBot = sf::FloatRect(380.f, 356.f, 240.f, 52.f);
-    tombolLanjut = sf::FloatRect(530.f, 450.f, 200.f, 55.f);
-	tombolKembali = sf::FloatRect(270.f, 450.f, 200.f, 55.f);
+    tombolKembali = sf::FloatRect(300.f, 465.f, 175.f, 46.f);
+    tombolLanjut = sf::FloatRect(500.f, 465.f, 200.f, 46.f);
     
     tombolJeda = sf::FloatRect(912.f, 16.f, 44.f, 40.f);
     tombolLanjutkan = sf::FloatRect(350.f, 245.f, 300.f, 56.f);
@@ -493,7 +594,6 @@ void Billiard::update(float dt) {
     }
 }
 
-
 void Billiard::render() {
     if (status == Status::Menu) {
         renderMenu();
@@ -504,7 +604,7 @@ void Billiard::render() {
         return;
     }
 
-    window.clear(sf::Color(40, 42, 48));
+    window.clear(sf::Color(22, 25, 31));
     meja.gambar(window);
 
     if (status == Status::Bermain && meja.semuaBolaBerhenti()) {
@@ -523,60 +623,63 @@ void Billiard::render() {
     window.display();
 }
 
-
 void Billiard::gambarTombolJeda() {
-    sf::Color warna = hoverJeda ? sf::Color (46, 204, 113) : sf::Color(75, 85, 95);
-    gambarRoundRect(window, tombolJeda, 10.f, warna);
+    sf::Color warna = hoverJeda ? sf::Color(82, 188, 122) : sf::Color(44, 48, 58);
+    gambarRoundRect(window, sf::FloatRect(tombolJeda.left - 1.f, tombolJeda.top - 1.f, tombolJeda.width + 2.f, tombolJeda.height + 2.f),
+                    13.f, sf::Color(70, 76, 88));
+    gambarRoundRect(window, tombolJeda, 12.f, warna);
 
     float cx = tombolJeda.left + tombolJeda.width / 2.f;
     float cy = tombolJeda.top + tombolJeda.height / 2.f;
     for (int i = 0; i < 2; ++i){
-        sf::RectangleShape batang({6.f, 18.f});
-        batang.setOrigin(3.f, 9.f);
-        batang.setPosition(cx + (i == 0 ? -6.f : 6.f), cy);
+        sf::RectangleShape batang({5.f, 16.f});
+        batang.setOrigin(2.5f, 8.f);
+        batang.setPosition(cx + (i == 0 ? -5.f : 5.f), cy);
         batang.setFillColor(sf::Color::White);
         window.draw(batang);
     }
 }
 
 void Billiard::gambarPanelKelompok() {
-    // Perubahan: panel kedua menampilkan Pemain 2 atau Bot sesuai mode.
     const Pemain* daftar[2] = { &pemain, pemainKedua() };
 
     for (int i = 0; i < 2; ++i) {
         const Pemain& p = *daftar[i];
-        sf::FloatRect kartu(i == 0 ? 50.f : 650.f, 543.f, 300.f, 44.f);
+        sf::FloatRect kartu(i == 0 ? 50.f : 650.f, 542.f, 300.f, 46.f);
 
-        if (aktif == &p) {
-            gambarRoundRect(window,
-                sf::FloatRect(kartu.left - 2.f, kartu.top - 2.f, kartu.width + 4.f, kartu.height + 4.f),
-                14.f, sf::Color(46, 204, 113));
-        }
-        gambarRoundRect(window, kartu, 12.f, sf::Color(32, 35, 45));
-        gambarIkonKelompok(window, {kartu.left + 26.f, kartu.top + 22.f}, 12.f, p.kelompok());
+        sf::Color borderCol = (aktif == &p) ? sf::Color(86, 198, 128) : sf::Color(55, 60, 72);
+        gambarRoundRect(window,
+            sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+            24.f, borderCol);
+        gambarRoundRect(window, kartu, 23.f, sf::Color(28, 31, 38));
+        gambarIkonKelompok(window, {kartu.left + 26.f, kartu.top + 23.f}, 12.f, p.kelompok());
 
         if (adaFont) {
-            sf::Text nama(p.nama(), font, 15);
+            sf::Text nama(p.nama(), font, 14);
             nama.setFillColor(sf::Color::White);
-            nama.setPosition(kartu.left + 48.f, kartu.top + 4.f);
+            nama.setPosition(kartu.left + 48.f, kartu.top + 5.f);
             window.draw(nama);
 
             std::string ket;
-            // Tambahan: panel Bot menampilkan persen level kesulitan.
-            if (mode == ModeMain::VsBot && &p == &bot) {
-                int persen = (int)(tingkatBot * 100.f + 0.5f);
-                ket = (p.kelompok() == Kelompok::belum)
-                    ? std::string("Bot ") + std::to_string(persen) + "%"
-                    : std::string(namaKelompok(p.kelompok())) + " " + std::to_string(p.jumlahMasuk()) + "/7  Bot " + std::to_string(persen) + "%";
+            if (p.kelompok() == Kelompok::belum) {
+                ket = (mode == ModeMain::VsBot && &p == &bot)
+                    ? std::string("Bot ") + std::to_string((int)(tingkatBot * 100.f + 0.5f)) + "%"
+                    : "Kelompok belum ditentukan";
             } else {
-                ket = (p.kelompok() == Kelompok::belum)
-                    ? std::string("Kelompok belum ditentukan")
-                    : std::string(namaKelompok(p.kelompok())) + "   " + std::to_string(p.jumlahMasuk()) + "/7";
+                int sisa = meja.sisaBola(p.kelompok());
+                ket = std::string(namaKelompok(p.kelompok())) + "  " +
+                      std::to_string(7 - sisa) + "/7";
+                if (sisa == 0) ket += "  | Target: BOLA 8";
+                if (mode == ModeMain::VsBot && &p == &bot) {
+                    int persen = (int)(tingkatBot * 100.f + 0.5f);
+                    ket += "  (Bot " + std::to_string(persen) + "%)";
+                }
             }
-            sf::Text t2(ket, font, 13);
-            t2.setFillColor(sf::Color(170, 176, 188));
-            t2.setPosition(kartu.left + 48.f, kartu.top + 23.f);
-            window.draw(t2);
+
+            sf::Text teksKet(ket, font, 12);
+            teksKet.setFillColor(sf::Color(160, 166, 178));
+            teksKet.setPosition(kartu.left + 48.f, kartu.top + 24.f);
+            window.draw(teksKet);
         }
     }
 }
@@ -585,246 +688,310 @@ void Billiard::gambarNotif() {
     if (notifSisa <= 0.f || !adaFont) return;
 
     float a = std::min(1.f, notifSisa / 0.6f);
-    sf::FloatRect kartu(180.f, 12.f, 640.f, 44.f);
-    gambarRoundRect(window, kartu, 14.f, sf::Color(32, 35, 45, (sf::Uint8)(235 * a)));
+    sf::FloatRect kartu(200.f, 14.f, 600.f, 42.f);
+    bool isFoul = (notifTeks.find("Pelanggaran") != std::string::npos);
 
-    sf::Text t(notifTeks, font, 16);
-    t.setFillColor(sf::Color(46, 204, 113, (sf::Uint8)(255 * a)));
-    teksTengah(t, 500.f, 34.f);
+    sf::Color border = isFoul
+        ? sf::Color(220, 85, 85, (sf::Uint8)(220 * a))
+        : sf::Color(86, 198, 128, (sf::Uint8)(220 * a));
+    gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+                    22.5f, border);
+    gambarRoundRect(window, kartu, 21.f, sf::Color(28, 31, 38, (sf::Uint8)(240 * a)));
+
+    sf::Text t(notifTeks, font, 15);
+    t.setFillColor(isFoul
+        ? sf::Color(245, 110, 110, (sf::Uint8)(255 * a))
+        : sf::Color(86, 198, 128, (sf::Uint8)(255 * a)));
+    teksTengah(t, 500.f, 35.f);
     window.draw(t);
 }
 
 void Billiard::renderJeda() {
     sf::RectangleShape gelap({1000.f, 600.f});
-    gelap.setFillColor(sf::Color(0, 0, 0, 150));
+    gelap.setFillColor(sf::Color(10, 12, 16, 175));
     window.draw(gelap);
 
-    gambarRoundRect(window, sf::FloatRect(300.f, 140.f, 400.f, 320.f), 24.f, sf::Color(32, 35, 45, 245));
+    sf::FloatRect kartu(310.f, 140.f, 380.f, 320.f);
+    gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+                    27.5f, sf::Color(65, 70, 82, 220));
+    gambarRoundRect(window, kartu, 26.f, sf::Color(28, 31, 38, 248));
 
     if (adaFont) {
-        sf::Text judul("JEDA", font, 44);
-        judul.setFillColor(sf::Color(236, 240, 244));
+        sf::Text judul("JEDA", font, 42);
+        judul.setFillColor(sf::Color(240, 242, 246));
         teksTengah(judul, 500.f, 195.f);
         window.draw(judul);
 
-        sf::Text hint("Tekan ESC untuk melanjutkan", font, 14);
-        hint.setFillColor(sf::Color(150, 156, 168));
-        teksTengah(hint, 500.f, 420.f);
+        sf::Text hint("Tekan ESC untuk melanjutkan", font, 13);
+        hint.setFillColor(sf::Color(145, 152, 165));
+        teksTengah(hint, 500.f, 422.f);
         window.draw(hint);
     }
 
-    gambarTombol(window, font, adaFont, tombolLanjutkan, "LANJUTKAN", 22,
-                 sf::Color(39, 174, 96), sf::Color(46, 204, 113), hoverLanjutkan);
-    gambarTombol(window, font, adaFont, tombolKeluarJeda, "KELUAR", 22,
-                 sf::Color(150, 60, 60), sf::Color(190, 75, 75), hoverKeluarJeda);
+    gambarTombol(window, font, adaFont, tombolLanjutkan, "Lanjutkan", 20,
+                 sf::Color(82, 188, 122), sf::Color(98, 210, 140), hoverLanjutkan, 1);
+    gambarTombol(window, font, adaFont, tombolKeluarJeda, "Keluar", 20,
+                 sf::Color(44, 48, 58), sf::Color(62, 68, 80), hoverKeluarJeda,
+                 4, sf::Color(75, 82, 95));
 }
 
 void Billiard::renderKonfirmasi() {
     sf::RectangleShape gelap({1000.f, 600.f});
-    gelap.setFillColor(sf::Color(0, 0, 0, 170));
+    gelap.setFillColor(sf::Color(10, 12, 16, 185));
     window.draw(gelap);
 
-    gambarRoundRect(window, sf::FloatRect(280.f, 170.f, 440.f, 240.f), 24.f, sf::Color(32, 35, 45, 248));
+    sf::FloatRect kartu(280.f, 170.f, 440.f, 240.f);
+    gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+                    27.5f, sf::Color(65, 70, 82, 220));
+    gambarRoundRect(window, kartu, 26.f, sf::Color(28, 31, 38, 248));
 
     if (adaFont) {
-        sf::Text judul("KELUAR KE MENU?", font, 30);
-        judul.setFillColor(sf::Color(236, 240, 244));
+        sf::Text judul("KELUAR KE MENU?", font, 28);
+        judul.setFillColor(sf::Color(240, 242, 246));
         teksTengah(judul, 500.f, 225.f);
         window.draw(judul);
 
-        sf::Text ket("Permainan saat ini akan berakhir.", font, 16);
-        ket.setFillColor(sf::Color(170, 176, 188));
+        sf::Text ket("Permainan saat ini akan berakhir.", font, 15);
+        ket.setFillColor(sf::Color(168, 174, 186));
         teksTengah(ket, 500.f, 270.f);
         window.draw(ket);
     }
 
-    gambarTombol(window, font, adaFont, tombolYa, "YA", 22,
-                 sf::Color(150, 60, 60), sf::Color(190, 75, 75), hoverYa);
-    gambarTombol(window, font, adaFont, tombolTidak, "TIDAK", 22,
-                 sf::Color(75, 85, 95), sf::Color(100, 110, 120), hoverTidak);
+    gambarTombol(window, font, adaFont, tombolYa, "YA", 20,
+                 sf::Color(185, 65, 65), sf::Color(215, 80, 80), hoverYa);
+    gambarTombol(window, font, adaFont, tombolTidak, "TIDAK", 20,
+                 sf::Color(44, 48, 58), sf::Color(62, 68, 80), hoverTidak,
+                 0, sf::Color(75, 82, 95));
 }
 
 void Billiard::renderSelesai() {
     sf::RectangleShape gelap({1000.f, 600.f});
-    gelap.setFillColor(sf::Color(0, 0, 0, 170));
+    gelap.setFillColor(sf::Color(10, 12, 16, 185));
     window.draw(gelap);
 
-    gambarRoundRect(window, sf::FloatRect(280.f, 150.f, 440.f, 300.f), 24.f, sf::Color(32, 35, 45, 248));
+    sf::FloatRect kartu(280.f, 150.f, 440.f, 300.f);
+    gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+                    27.5f, sf::Color(86, 198, 128, 180));
+    gambarRoundRect(window, kartu, 26.f, sf::Color(28, 31, 38, 248));
 
     if (adaFont) {
-        sf::Text judul("PEMENANG", font, 42);
-        judul.setFillColor(sf::Color(46, 204, 113));
+        sf::Text judul("PEMENANG", font, 40);
+        judul.setFillColor(sf::Color(86, 198, 128));
         teksTengah(judul, 500.f, 205.f);
         window.draw(judul);
 
-        sf::Text nama(pemenang, font, 44);
+        sf::Text nama(pemenang, font, 42);
         nama.setFillColor(sf::Color::White);
         teksTengah(nama, 500.f, 262.f);
         window.draw(nama);
 
-        sf::Text alasan(alasanMenang, font, 15);
-        alasan.setFillColor(sf::Color(190, 195, 205));
+        sf::Text alasan(alasanMenang, font, 14);
+        alasan.setFillColor(sf::Color(180, 186, 198));
         teksTengah(alasan, 500.f, 318.f);
         window.draw(alasan);
     }
 
-    gambarTombol(window, font, adaFont, tombolMenuSelesai, "MENU", 20,
-                 sf::Color(75, 85, 95), sf::Color(100, 110, 120), hoverMenuSelesai);
-    gambarTombol(window, font, adaFont, tombolMainLagi, "MAIN LAGI", 20,
-                 sf::Color(39, 174, 96), sf::Color(46, 204, 113), hoverMainLagi);
+    gambarTombol(window, font, adaFont, tombolMenuSelesai, "MENU", 18,
+                 sf::Color(44, 48, 58), sf::Color(62, 68, 80), hoverMenuSelesai,
+                 3, sf::Color(75, 82, 95));
+    gambarTombol(window, font, adaFont, tombolMainLagi, "MAIN LAGI", 18,
+                 sf::Color(82, 188, 122), sf::Color(98, 210, 140), hoverMainLagi, 1);
 }
 
 void Billiard::renderAturan() {
-    window.clear(sf::Color(24, 26, 34));
-    sf::FloatRect kartu(180.f, 80.f, 640.f, 440.f);
+    window.clear(sf::Color(20, 23, 28));
+    sf::FloatRect kartu(130.f, 65.f, 740.f, 470.f);
 
-    gambarRoundRect(
-        window,
-        kartu,
-        24.f,
-        sf::Color(32, 35, 45, 240)
-    );
+    gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
+                    27.5f, sf::Color(55, 60, 72));
+    gambarRoundRect(window, kartu, 26.f, sf::Color(28, 31, 38, 248));
 
     if (adaFont) {
-        sf::Text judul("GAME RULES", font, 42);
-        judul.setFillColor(sf::Color(46, 204, 113));
-        teksTengah(judul, 500.f, 135.f);
-        window.draw(judul);
+        sf::Text j1("GAME", font, 38);
+        j1.setFillColor(sf::Color(240, 242, 246));
+        j1.setPosition(385.f, 92.f);
+        window.draw(j1);
 
-        sf::Text r1("OBJECTIVE", font, 22);
-        r1.setFillColor(sf::Color::White);
-        r1.setPosition(250.f, 195.f);
-        window.draw(r1);
-
-        sf::Text d1(
-            "Masukkan bola ke dalam lubang untuk memenangkan permainan.",
-            font, 15
-        );
-        d1.setFillColor(sf::Color(190, 195, 205));
-        d1.setPosition(250.f, 228.f);
-        window.draw(d1);
-
-        sf::Text r2("HOW TO PLAY", font, 22);
-        r2.setFillColor(sf::Color::White);
-        r2.setPosition(250.f, 280.f);
-        window.draw(r2);
-
-        sf::Text d2(
-            "Arahkan stik dan lakukan tembakan untuk memasukkan bola.",
-            font, 15
-        );
-        d2.setFillColor(sf::Color(190, 195, 205));
-        d2.setPosition(250.f, 313.f);
-        window.draw(d2);
-
-        sf::Text r3("PELANGGARAN", font, 22);
-        r3.setFillColor(sf::Color::White);
-        r3.setPosition(250.f, 365.f);
-        window.draw(r3);
-
-        sf::Text d3(
-            "Putih masuk, tidak kena bola, atau kena lawan duluan: giliran pindah.",
-            font, 15
-        );
-        d3.setFillColor(sf::Color(190, 195, 205));
-        d3.setPosition(250.f, 398.f);
-        window.draw(d3);
+        sf::Text j2("RULES", font, 38);
+        j2.setFillColor(sf::Color(86, 198, 128));
+        j2.setPosition(505.f, 92.f);
+        window.draw(j2);
     }
 
-    sf::Color warnaBack = hoverKembali
-        ? sf::Color(100, 110, 120)
-        : sf::Color(75, 85, 95);
+    sf::RectangleShape garisAtas({620.f, 1.5f});
+    garisAtas.setPosition(190.f, 152.f);
+    garisAtas.setFillColor(sf::Color(48, 53, 64));
+    window.draw(garisAtas);
 
-    gambarRoundRect(
-        window,
-        tombolKembali,
-        12.f,
-        warnaBack
-    );
+    // Ilustrasi kiri
+    sf::Vector2f posPutih(285.f, 250.f);
+    float sudutIlustrasi = 0.52f;
+    sf::Vector2f dir(std::cos(sudutIlustrasi), std::sin(sudutIlustrasi));
 
-    sf::Color warnaLanjut = hoverLanjut
-        ? sf::Color(46, 204, 113)
-        : sf::Color(39, 174, 96);
-
-    gambarRoundRect(
-        window,
-        tombolLanjut,
-        12.f,
-        warnaLanjut
-    );
-
-    if (adaFont) {
-        sf::Text back("BACK", font, 20);
-        back.setFillColor(sf::Color::White);
-
-        teksTengah(
-            back,
-            tombolKembali.left + tombolKembali.width / 2.f,
-            tombolKembali.top + tombolKembali.height / 2.f
-        );
-
-        window.draw(back);
-
-        sf::Text lanjut("START GAME", font, 20);
-        lanjut.setFillColor(sf::Color::White);
-
-        teksTengah(
-            lanjut,
-            tombolLanjut.left + tombolLanjut.width / 2.f,
-            tombolLanjut.top + tombolLanjut.height / 2.f
-        );
-
-        window.draw(lanjut);
+    for (int i = 1; i <= 8; ++i) {
+        sf::CircleShape dot(1.8f);
+        dot.setOrigin(1.8f, 1.8f);
+        dot.setPosition(posPutih + dir * (16.f + i * 11.f));
+        dot.setFillColor(sf::Color(255, 255, 255, 160));
+        window.draw(dot);
     }
+
+    sf::RectangleShape stikIlus({135.f, 6.f});
+    stikIlus.setOrigin(0.f, 3.f);
+    stikIlus.setPosition(posPutih - dir * 22.f);
+    stikIlus.setRotation(sudutIlustrasi * 180.f / 3.14159265f + 180.f);
+    stikIlus.setFillColor(sf::Color(200, 155, 95));
+    window.draw(stikIlus);
+
+    gambarBolaHias(window, font, false, posPutih, 12.f, sf::Color(242, 242, 242), 0);
+
+    sf::Color warnaTri[6] = {
+        sf::Color(240, 200, 0),
+        sf::Color(0, 85, 210), sf::Color(210, 45, 45),
+        sf::Color(130, 50, 175), sf::Color(235, 125, 25), sf::Color(25, 150, 75)
+    };
+    int kIdx = 0;
+    for (int b = 0; b < 3; ++b) {
+        for (int j = 0; j <= b; ++j) {
+            float bx = 378.f + b * 20.f;
+            float by = 325.f + (j - b / 2.f) * 23.f;
+            gambarBolaHias(window, font, false, {bx, by}, 10.5f, warnaTri[kIdx], 0, kIdx == 4);
+            kIdx++;
+        }
+    }
+
+    // Kolom kanan
+    const char* judulAturan[3] = { "OBJECTIVE", "HOW TO PLAY", "PELANGGARAN" };
+    const char* isiAturan[3] = {
+        "Masukkan bola ke dalam lubang\nuntuk memenangkan permainan.",
+        "Arahkan stik dan lakukan tembakan\nuntuk memasukkan bola.",
+        "Putih masuk, tidak kena bola,\natau kena lawan duluan: giliran pindah."
+    };
+
+    for (int i = 0; i < 3; ++i) {
+        float y = 185.f + i * 85.f;
+        sf::Vector2f ic(488.f, y + 18.f);
+
+        sf::CircleShape lingkarIkon(15.f);
+        lingkarIkon.setOrigin(15.f, 15.f);
+        lingkarIkon.setPosition(ic);
+        lingkarIkon.setFillColor(sf::Color(36, 40, 48));
+        lingkarIkon.setOutlineThickness(1.5f);
+        lingkarIkon.setOutlineColor(sf::Color(150, 158, 172));
+        window.draw(lingkarIkon);
+
+        if (i == 0) {
+            sf::CircleShape c2(6.f);
+            c2.setOrigin(6.f, 6.f);
+            c2.setPosition(ic);
+            c2.setFillColor(sf::Color::Transparent);
+            c2.setOutlineThickness(1.5f);
+            c2.setOutlineColor(sf::Color::White);
+            window.draw(c2);
+        } else if (i == 1) {
+            sf::RectangleShape s({16.f, 2.5f});
+            s.setOrigin(8.f, 1.25f);
+            s.setPosition(ic);
+            s.setRotation(-35.f);
+            s.setFillColor(sf::Color::White);
+            window.draw(s);
+        } else if (adaFont) {
+            sf::Text info("!", font, 16);
+            info.setFillColor(sf::Color::White);
+            teksTengah(info, ic.x, ic.y);
+            window.draw(info);
+        }
+
+        if (adaFont) {
+            sf::Text sub(judulAturan[i], font, 15);
+            sub.setFillColor(sf::Color::White);
+            sub.setPosition(518.f, y);
+            window.draw(sub);
+
+            sf::Text desc(isiAturan[i], font, 13);
+            desc.setFillColor(sf::Color(168, 174, 186));
+            desc.setPosition(518.f, y + 21.f);
+            window.draw(desc);
+        }
+    }
+
+    sf::RectangleShape garisBawah({620.f, 1.5f});
+    garisBawah.setPosition(190.f, 445.f);
+    garisBawah.setFillColor(sf::Color(48, 53, 64));
+    window.draw(garisBawah);
+
+    gambarTombol(window, font, adaFont, tombolKembali, "BACK", 16,
+                 sf::Color(40, 44, 54), sf::Color(58, 64, 76), hoverKembali,
+                 3, sf::Color(75, 82, 95));
+    gambarTombol(window, font, adaFont, tombolLanjut, "START GAME", 16,
+                 sf::Color(82, 188, 122), sf::Color(98, 210, 140), hoverLanjut, 1);
 
     window.display();
 }
 
 void Billiard::renderMenu() {
     sf::VertexArray bg(sf::Quads, 4);
-    bg[0].position = {0.f, 0.f};      bg[0].color = sf::Color(24, 26, 34);
-    bg[1].position = {1000.f, 0.f};   bg[1].color = sf::Color(24, 26, 34);
-    bg[2].position = {1000.f, 600.f}; bg[2].color = sf::Color(10, 30, 21);
-    bg[3].position = {0.f, 600.f};    bg[3].color = sf::Color(10, 30, 21);
+    bg[0].position = {0.f, 0.f};      bg[0].color = sf::Color(22, 25, 31);
+    bg[1].position = {1000.f, 0.f};   bg[1].color = sf::Color(22, 25, 31);
+    bg[2].position = {1000.f, 600.f}; bg[2].color = sf::Color(15, 24, 24);
+    bg[3].position = {0.f, 600.f};    bg[3].color = sf::Color(15, 24, 24);
     window.clear();
     window.draw(bg);
 
-    gambarBolaHias(window, {120.f, 110.f}, 22.f, sf::Color(240, 200, 0));
-    gambarBolaHias(window, {175.f,  92.f}, 20.f, sf::Color(210, 40, 40));
-    gambarBolaHias(window, {880.f, 110.f}, 22.f, sf::Color(0, 70, 200));
-    gambarBolaHias(window, {828.f,  92.f}, 20.f, sf::Color(20, 140, 70));
-    gambarBolaHias(window, {110.f, 500.f}, 22.f, sf::Color(230, 120, 20));
-    gambarBolaHias(window, {162.f, 540.f}, 20.f, sf::Color(120, 40, 160));
-    gambarBolaHias(window, {890.f, 500.f}, 22.f, sf::Color(210, 40, 40));
-    gambarBolaHias(window, {838.f, 540.f}, 20.f, sf::Color(0, 70, 200));
+    gambarBolaHias(window, font, adaFont, {65.f,  55.f}, 56.f, sf::Color(235, 195, 35), 0);
+    gambarBolaHias(window, font, adaFont, {895.f, 95.f}, 42.f, sf::Color(35, 130, 75),  6, true);
+    gambarBolaHias(window, font, adaFont, {90.f,  535.f}, 60.f, sf::Color(115, 55, 150), 4);
+    gambarBolaHias(window, font, adaFont, {935.f, 515.f}, 44.f, sf::Color(195, 50, 50),  3);
 
-    sf::FloatRect kartu(240.f, 130.f, 520.f, 340.f);
-    gambarRoundRect(window,
-        sf::FloatRect(kartu.left - 3.f, kartu.top - 3.f, kartu.width + 6.f, kartu.height + 6.f),
-        26.f, sf::Color(46, 204, 113, 70));
-    gambarRoundRect(window, kartu, 24.f, sf::Color(32, 35, 45, 240));
+    sf::RectangleShape gKiri({75.f, 2.f});
+    gKiri.setPosition(392.f, 142.f);
+    gKiri.setFillColor(sf::Color(65, 72, 84));
+    window.draw(gKiri);
+
+    sf::RectangleShape gKanan({75.f, 2.f});
+    gKanan.setPosition(533.f, 142.f);
+    gKanan.setFillColor(sf::Color(65, 72, 84));
+    window.draw(gKanan);
+
+    gambarBolaHias(window, font, adaFont, {500.f, 142.f}, 20.f, sf::Color(24, 26, 30), 8);
 
     if (adaFont) {
-        sf::Text judul("GAME BILLIARD", font, 60);
-        judul.setFillColor(sf::Color(236, 240, 244));
-        teksTengah(judul, 500.f, 212.f);
-        window.draw(judul);
+        sf::Text tGame("GAME", font, 54);
+        tGame.setFillColor(sf::Color(240, 242, 246));
+        tGame.setPosition(252.f, 174.f);
+        window.draw(tGame);
 
-        sf::Text sub("Kelompok 01", font, 22);
-        sub.setFillColor(sf::Color(46, 204, 113));
-        teksTengah(sub, 500.f, 262.f);
+        sf::Text tBil("BILLIARD", font, 54);
+        tBil.setFillColor(sf::Color(86, 198, 128));
+        tBil.setPosition(442.f, 174.f);
+        window.draw(tBil);
+
+        sf::RectangleShape sKiri({45.f, 1.5f});
+        sKiri.setPosition(350.f, 256.f);
+        sKiri.setFillColor(sf::Color(65, 72, 84));
+        window.draw(sKiri);
+
+        sf::RectangleShape sKanan({45.f, 1.5f});
+        sKanan.setPosition(605.f, 256.f);
+        sKanan.setFillColor(sf::Color(65, 72, 84));
+        window.draw(sKanan);
+
+        sf::Text sub("K E L O M P O K   0 1", font, 15);
+        sub.setFillColor(sf::Color(180, 186, 198));
+        teksTengah(sub, 500.f, 256.f);
         window.draw(sub);
     }
 
-    gambarTombol(window, font, adaFont, tombolMulai, "2 PEMAIN", 24,
-        sf::Color(39, 174, 96), sf::Color(46, 204, 113), hoverTombol);
-    gambarTombol(window, font, adaFont, tombolVsBot, "VS BOT", 24,
-        sf::Color(52, 96, 164), sf::Color(70, 120, 190), hoverVsBot);
+    gambarTombol(window, font, adaFont, tombolMulai, "2 PEMAIN", 20,
+                 sf::Color(82, 188, 122), sf::Color(98, 210, 140), hoverTombol, 1);
+    gambarTombol(window, font, adaFont, tombolVsBot, "VS BOT", 20,
+                 sf::Color(40, 44, 54), sf::Color(58, 64, 76), hoverVsBot,
+                 2, sf::Color(75, 82, 95));
 
     if (adaFont) {
-        sf::Text i1("Selamat datang di Game Billiard dan Selamat Bermain!", font, 15);
-        i1.setFillColor(sf::Color(150, 156, 168));
-        teksTengah(i1, 500.f, 438.f);
+        sf::Text i1("Selamat datang di Game Billiard!", font, 14);
+        i1.setFillColor(sf::Color(135, 142, 155));
+        teksTengah(i1, 500.f, 446.f);
         window.draw(i1);
     }
 

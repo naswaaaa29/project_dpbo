@@ -1,5 +1,6 @@
 #include "bola.h"
 #include <cmath>
+#include <string>
 #include "suara.h"
 
 Bola::Bola(int nomor, Jenis jenis, sf::Vector2f posisi)
@@ -111,27 +112,70 @@ bool Bola::tabrak(Bola& lain) {
 void Bola::gambar(sf::RenderWindow& window) const {
     if (!aktif) return;
 
+    // 1. Bayangan bawah bola (drop shadow)
+    sf::CircleShape bayangan(jari);
+    bayangan.setOrigin(jari, jari);
+    bayangan.setPosition(pos.x + 2.5f, pos.y + 3.5f);
+    bayangan.setFillColor(sf::Color(0, 0, 0, 85));
+    window.draw(bayangan);
+
+    // 2. Badan bola
     sf::CircleShape c(jari);
     c.setOrigin(jari, jari);
     c.setPosition(pos);
 
     if (jenisBola == Jenis::putih) {
-        c.setFillColor(sf::Color(245, 245, 245));
+        c.setFillColor(sf::Color(242, 242, 242));
         window.draw(c);
     } else if (jenisBola == Jenis::hitam) {
-        c.setFillColor(sf::Color(20, 20, 20));
+        c.setFillColor(sf::Color(24, 26, 30));
         window.draw(c);
     } else if (jenisBola == Jenis::polos) {
         c.setFillColor(warnaDasar());
         window.draw(c);
     } else { // strip: bola putih dengan pita warna di tengah
-        c.setFillColor(sf::Color(245, 245, 245));
+        c.setFillColor(sf::Color(242, 242, 242));
         window.draw(c);
 
-        sf::RectangleShape pita({1.7f * jari, jari});
-        pita.setOrigin(0.85f * jari, jari / 2.f);
+        sf::RectangleShape pita({1.75f * jari, jari});
+        pita.setOrigin(0.875f * jari, jari / 2.f);
         pita.setPosition(pos);
         pita.setFillColor(warnaDasar());
         window.draw(pita);
     }
+
+    // 3. Nomor bola (kecuali bola putih)
+    if (jenisBola != Jenis::putih) {
+        float rDalam = jari * 0.54f;
+        sf::CircleShape lingkarNomor(rDalam);
+        lingkarNomor.setOrigin(rDalam, rDalam);
+        lingkarNomor.setPosition(pos);
+        lingkarNomor.setFillColor(sf::Color(250, 250, 250));
+        window.draw(lingkarNomor);
+
+        static sf::Font font;
+        static bool adaFont =
+            font.loadFromFile("C:/Windows/Fonts/segoeuib.ttf") ||
+            font.loadFromFile("C:/Windows/Fonts/arialbd.ttf")  ||
+            font.loadFromFile("C:/Windows/Fonts/segoeui.ttf")  ||
+            font.loadFromFile("C:/Windows/Fonts/arial.ttf");
+
+        if (adaFont) {
+            unsigned ukuran = (nomorBola >= 10) ? 8 : 9;
+            sf::Text teks(std::to_string(nomorBola), font, ukuran);
+            teks.setFillColor(sf::Color(15, 15, 15));
+
+            sf::FloatRect b = teks.getLocalBounds();
+            teks.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
+            teks.setPosition(pos);
+            window.draw(teks);
+        }
+    }
+
+    // 4. Kilau cahaya (specular highlight) agar bola terlihat 3D
+    sf::CircleShape kilau(jari * 0.30f);
+    kilau.setOrigin(jari * 0.30f, jari * 0.30f);
+    kilau.setPosition(pos.x - jari * 0.32f, pos.y - jari * 0.34f);
+    kilau.setFillColor(sf::Color(255, 255, 255, 75));
+    window.draw(kilau);
 }

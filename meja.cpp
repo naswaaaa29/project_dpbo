@@ -1,6 +1,7 @@
 #include "meja.h"
 #include <cmath>
 #include "suara.h"
+#include <algorithm>
 
 Meja::Meja(sf::Vector2f posisi, sf::Vector2f ukuran)
     : pos(posisi), ukuran(ukuran) {
@@ -146,28 +147,93 @@ Bola* Meja::bolaPutih() {
     return nullptr;
 }
 
-void Meja::gambar(sf::RenderWindow& window) const {
-    sf::RectangleShape bingkai(ukuran); // kayu
-    bingkai.setPosition(pos);
-    bingkai.setFillColor(sf::Color(101, 67, 33));
-    window.draw(bingkai);
+static void gambarKotakBulatMeja(sf::RenderWindow& w, sf::FloatRect r, float rad, sf::Color col) {
+    sf::RectangleShape h({r.width - 2.f * rad, r.height});
+    h.setPosition(r.left + rad, r.top);
+    h.setFillColor(col);
+    w.draw(h);
 
-    sf::FloatRect m = areaMain(); // kain hijau
-    sf::RectangleShape kain({m.width, m.height});
-    kain.setPosition(m.left, m.top);
-    kain.setFillColor(sf::Color(39, 119, 61));
-    window.draw(kain);
+    sf::RectangleShape v({r.width, r.height - 2.f * rad});
+    v.setPosition(r.left, r.top + rad);
+    v.setFillColor(col);
+    w.draw(v);
 
-    for (const auto& l : lubang) l.gambar(window);
-    for (const auto& b : bola)   b.gambar(window);
+    for (int i = 0; i < 4; ++i) {
+        sf::CircleShape c(rad);
+        c.setFillColor(col);
+        float cx = (i % 2 == 0) ? r.left + rad : r.left + r.width  - rad;
+        float cy = (i < 2)      ? r.top  + rad : r.top  + r.height - rad;
+        c.setPosition(cx - rad, cy - rad);
+        w.draw(c);
+    }
 }
 
-int Meja::sisaBola(Kelompok k) const { // minggu 5
-    int sisa = 0;
-    for (const auto& b : bola) {
-        if (!b.diMeja()) continue;
-        if (k == Kelompok::polos && b.jenis() == Jenis::polos) sisa++;
-        if (k == Kelompok::strip && b.jenis() == Jenis::strip) sisa++;
+void Meja::gambar(sf::RenderWindow& window) const {
+    // 1. Bayangan luar meja
+    gambarKotakBulatMeja(window,
+        sf::FloatRect(pos.x - 4.f, pos.y + 4.f, ukuran.x + 8.f, ukuran.y + 4.f),
+        28.f, sf::Color(0, 0, 0, 110));
+
+    // 2. Bingkai kayu luar (cokelat tua) + list bevel hangat
+    gambarKotakBulatMeja(window,
+        sf::FloatRect(pos.x, pos.y, ukuran.x, ukuran.y),
+        26.f, sf::Color(86, 52, 26));
+    gambarKotakBulatMeja(window,
+        sf::FloatRect(pos.x + 4.f, pos.y + 4.f, ukuran.x - 8.f, ukuran.y - 8.f),
+        23.f, sf::Color(115, 72, 36));
+
+    // 3. Ban / cushion hijau tua bagian dalam
+    sf::FloatRect m = areaMain();
+    gambarKotakBulatMeja(window,
+        sf::FloatRect(m.left - 8.f, m.top - 8.f, m.width + 16.f, m.height + 16.f),
+        14.f, sf::Color(28, 86, 46));
+
+    // 4. Kain hijau utama meja
+    sf::RectangleShape kain({m.width, m.height});
+    kain.setPosition(m.left, m.top);
+    kain.setFillColor(sf::Color(44, 126, 70));
+    window.draw(kain);
+
+    // 5. Bayangan dalam dari ban ke kain (efek kedalaman)
+    sf::RectangleShape bayanganAtas({m.width, 10.f});
+    bayanganAtas.setPosition(m.left, m.top);
+    bayanganAtas.setFillColor(sf::Color(15, 45, 24, 90));
+    window.draw(bayanganAtas);
+
+    sf::RectangleShape bayanganKiri({10.f, m.height});
+    bayanganKiri.setPosition(m.left, m.top);
+    bayanganKiri.setFillColor(sf::Color(15, 45, 24, 70));
+    window.draw(bayanganKiri);
+
+    // 6. Titik diamond putih kecil di bingkai kayu (khas meja billiard)
+    float midX = m.left + m.width / 2.f;
+    float yAtas = pos.y + (m.top - pos.y) * 0.42f;
+    float yBawah = m.top + m.height + (pos.y + ukuran.y - (m.top + m.height)) * 0.58f;
+    for (int s = 0; s < 2; ++s) {
+        float xStart = (s == 0) ? m.left : midX;
+        float span = m.width / 2.f;
+        for (int k = 1; k <= 3; ++k) {
+            float dx = xStart + span * (k / 4.f);
+            for (float dy : {yAtas, yBawah}) {
+                sf::CircleShape dot(2.2f);
+                dot.setOrigin(2.2f, 2.2f);
+                dot.setPosition(dx, dy);
+                dot.setFillColor(sf::Color(225, 210, 185, 180));
+                window.draw(dot);
+            }
+        }
     }
-    return sisa;
+
+    // 7. Ring kulit hitam di tiap lubang + lubang
+    for (const auto& l : lubang) {
+        sf::CircleShape ring(24.f);
+        ring.setOrigin(24.f, 24.f);
+        ring.setPosition(l.posisi());
+        ring.setFillColor(sf::Color(22, 24, 28));
+        window.draw(ring);
+        l.gambar(window);
+    }
+
+    // 8. Semua bola
+    for (const auto& b : bola) b.gambar(window);
 }

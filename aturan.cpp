@@ -43,7 +43,6 @@ int Aturan::sisaBolaKelompok(const Pemain& p, const Meja& meja) const {
 }
 
 HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja) {
-
     alasan.clear();
     Kelompok kelompokSebelum = penembak.kelompok();
 
@@ -54,16 +53,11 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
         if (j == Jenis::hitam) hitamMasuk = true;
     }
 
-    int masukSendiriSebelum = 0;
-    if (kelompokSebelum != Kelompok::belum) {
-        for (Jenis j : masukTembakanIni)
-            if (kelompokDari(j) == kelompokSebelum)
-                masukSendiriSebelum++;
-    }
-    int sisaSebelum = kelompokSebelum == Kelompok::belum
-        ? 1
-        : sisaBolaKelompok(penembak, meja) + masukSendiriSebelum;
+    int sisaSebelum = (kelompokSebelum == Kelompok::belum)
+        ? 7
+        : (7 - penembak.jumlahMasuk());
 
+    // Hanya 3 pelanggaran inti (sesuai teks di GAME RULES)
     bool pelanggaran = false;
     if (putihMasuk) {
         pelanggaran = true;
@@ -71,26 +65,11 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
     } else if (kontakPertama == -1) {
         pelanggaran = true;
         alasan = "Bola putih tidak mengenai bola apa pun";
-    } else {
+    } else if (kelompokSebelum != Kelompok::belum && sisaSebelum > 0) {
         Jenis kena = jenisDariNomor(kontakPertama);
-        if (kelompokSebelum == Kelompok::belum) {
-            if (kena == Jenis::hitam) {
-                pelanggaran = true;
-                alasan = "Bola 8 kena duluan sebelum kelompok ditentukan";
-            }
-        } else if (sisaSebelum > 0) {
-            if (kena == Jenis::hitam) {
-                pelanggaran = true;
-                alasan = "Bola 8 kena duluan sebelum kelompok habis";
-            } else if (kelompokDari(kena) != kelompokSebelum) {
-                pelanggaran = true;
-                alasan = "Bola lawan kena duluan";
-            }
-        } else {
-            if (kena != Jenis::hitam) {
-                pelanggaran = true;
-                alasan = "Setelah kelompok habis harus mengenai bola 8 duluan";
-            }
+        if (kelompokDari(kena) != kelompokSebelum) {
+            pelanggaran = true;
+            alasan = "Bola lawan kena duluan";
         }
     }
 
@@ -120,9 +99,8 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
 
     HasilGiliran hasil;
     if (hitamMasuk) {
-        bool bolehMenang = kelompokSebelum != Kelompok::belum &&
-                           sisaSebelum == 0 && !putihMasuk &&
-                           kontakPertama == 8;
+        bool bolehMenang = (kelompokSebelum != Kelompok::belum) &&
+                           (sisaSebelum == 0) && !putihMasuk && !pelanggaran;
         if (bolehMenang) {
             alasan = "Bola 8 masuk dengan sah";
             hasil = HasilGiliran::PenembakMenang;
@@ -131,7 +109,7 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
                 alasan = "Bola 8 dan bola putih masuk bersamaan";
             else if (kelompokSebelum == Kelompok::belum || sisaSebelum > 0)
                 alasan = "Bola 8 masuk sebelum kelompok habis";
-            else if (alasan.empty())
+            else
                 alasan = "Bola 8 masuk dengan pelanggaran";
             hasil = HasilGiliran::PenembakKalah;
         }
