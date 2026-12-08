@@ -169,9 +169,7 @@ void mainkan(Efek e, float skalaVolume) {
     if (!s) return;
 
     s->setBuffer(d.bank[i].buffer);
-    s->setVolume(std::clamp(
-        k.volumeDasar * (d.volumeInduk / 100.f) * skalaVolume, 0.f, 100.f));
-    s->setPitch(acak(k.pitchMin, k.pitchMaks));
+    s->setVolume(std::max(0.f, std::min(d.volumeInduk * skalaVolume, 100.f)));
     s->play();
 
     d.giliran = (d.giliran + 1) % MAKS_SUARA_SERENTAK;
@@ -180,18 +178,18 @@ void mainkan(Efek e, float skalaVolume) {
 // ---------------- pemakaian khusus ----------------
 
 void pukulan(float kekuatan) {
-    const float k = std::clamp(kekuatan, 0.f, 1.f);
+    const float k = std::max(0.f, std::min(kekuatan, 1.f));
     mainkan(Efek::Pukulan, 0.45f + 0.55f * k);   // tembakan kuat = lebih nyaring
 }
 
 void tabrakanBola(float laju) {
     if (laju < 55.f) return;                     // sentuhan pelan tidak bunyi
-    mainkan(Efek::TabrakanBola, std::clamp(laju / 650.f, 0.20f, 1.f));
+    mainkan(Efek::TabrakanBola, std::max(0.20f, std::min(laju / 650.f, 1.f)));
 }
 
 void tabrakanDinding(float laju) {
     if (laju < 45.f) return;
-    mainkan(Efek::TabrakanDinding, std::clamp(laju / 900.f, 0.15f, 1.f));
+    mainkan(Efek::TabrakanDinding, std::max(0.15f, std::min(laju / 900.f, 1.f)));
 }
 
 void bolaMasuk(bool putih) {
@@ -206,7 +204,7 @@ void kalah()       { mainkan(Efek::Kalah); }
 
 // ---------------- pengaturan umum ----------------
 
-void setVolume(float volume) { data().volumeInduk = std::clamp(volume, 0.f, 100.f); }
+void setVolume(float volume) { data().volumeInduk = std::max(0.f, std::min(volume, 100.f)); }
 float volume()               { return data().volumeInduk; }
 
 void bisukan(bool b) {

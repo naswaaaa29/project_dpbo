@@ -1,0 +1,52 @@
+# Project: Project1
+# Makefile created by Dev-C++ 5.11
+
+CPP      = g++.exe
+CC       = gcc.exe
+WINDRES  = windres.exe
+OBJ      = aturan.o billiard.o bola.o lubang.o main.o meja.o pemain.o stik.o suara.o
+LINKOBJ  = aturan.o billiard.o bola.o lubang.o main.o meja.o pemain.o stik.o suara.o
+LIBS     = -L"C:/Dev-Cpp/MinGW64/lib" -L"C:/Dev-Cpp/MinGW64/x86_64-w64-mingw32/lib" -static-libgcc -L"C:/SFML-2.4.2/lib" -lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio
+INCS     = -I"C:/Dev-Cpp/MinGW64/include" -I"C:/Dev-Cpp/MinGW64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/MinGW64/lib/gcc/x86_64-w64-mingw32/4.9.2/include" -I"C:/SFML-2.4.2/include"
+CXXINCS  = -I"C:/Dev-Cpp/MinGW64/include" -I"C:/Dev-Cpp/MinGW64/x86_64-w64-mingw32/include" -I"C:/Dev-Cpp/MinGW64/lib/gcc/x86_64-w64-mingw32/4.9.2/include" -I"C:/Dev-Cpp/MinGW64/lib/gcc/x86_64-w64-mingw32/4.9.2/include/c++" -I"C:/SFML-2.4.2/include"
+BIN      = billiard.exe
+CXXFLAGS = $(CXXINCS) -std=c++11 -std=c++11
+CFLAGS   = $(INCS) -std=c++11
+RM       = rm.exe -f
+
+.PHONY: all all-before all-after clean clean-custom
+
+all: all-before $(BIN) all-after
+
+clean: clean-custom
+	${RM} $(OBJ) $(BIN)
+
+$(BIN): $(OBJ)
+	$(CPP) $(LINKOBJ) -o $(BIN) $(LIBS)
+
+aturan.o: aturan.cpp
+	$(CPP) -c aturan.cpp -o aturan.o $(CXXFLAGS)
+
+billiard.o: billiard.cpp
+	$(CPP) -c billiard.cpp -o billiard.o $(CXXFLAGS)
+
+bola.o: bola.cpp
+	$(CPP) -c bola.cpp -o bola.o $(CXXFLAGS)
+
+lubang.o: lubang.cpp
+	$(CPP) -c lubang.cpp -o lubang.o $(CXXFLAGS)
+
+main.o: main.cpp
+	$(CPP) -c main.cpp -o main.o $(CXXFLAGS)
+
+meja.o: meja.cpp
+	$(CPP) -c meja.cpp -o meja.o $(CXXFLAGS)
+
+pemain.o: pemain.cpp
+	$(CPP) -c pemain.cpp -o pemain.o $(CXXFLAGS)
+
+stik.o: stik.cpp
+	$(CPP) -c stik.cpp -o stik.o $(CXXFLAGS)
+
+suara.o: suara.cpp
+	$(CPP) -c suara.cpp -o suara.o $(CXXFLAGS)

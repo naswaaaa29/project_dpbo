@@ -133,7 +133,7 @@ Tembakan PemainBot::hitungTembakan(const Meja& meja) const {
         std::uniform_real_distribution<float> faktorDaya(1.f - longgar * 0.18f,
         1.f + longgar * 0.12f);
         t.sudut += errSudut(rng);
-        t.kekuatan = std::clamp(t.kekuatan * faktorDaya(rng), 0.25f, 0.95f);
+        t.kekuatan = std::max(0.25f, std::min(t.kekuatan * faktorDaya(rng), 0.95f));
         return t;
     };
 
@@ -167,8 +167,8 @@ Tembakan PemainBot::hitungTembakan(const Meja& meja) const {
             if (skor < skorTerbaik) {
                 skorTerbaik = skor;
                 float kekuatan = 0.45f + (jarakPukul + jarakTarget) / 1400.f;
-                terbaik = {std::atan2(arahPukul.y, arahPukul.x),
-                           std::clamp(kekuatan, 0.45f, 0.92f)};
+                terbaik = Tembakan{std::atan2(arahPukul.y, arahPukul.x),
+                   std::max(0.45f, std::min(kekuatan, 0.92f))};
                 adaRencana = true;
             }
         }

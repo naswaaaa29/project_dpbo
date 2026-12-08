@@ -434,13 +434,12 @@ void Billiard::perbaruiKesulitanBot(HasilGiliran hasil, int masukBaru) {
     bolaMasukManusia += std::max(0, masukBaru);
     if (hasil == HasilGiliran::PelanggaranGantiGiliran) pelanggaranManusia++;
 
-    float rasioMasuk = std::clamp((float)bolaMasukManusia / tembakanManusia, 0.f, 1.f);
-    float rasioPelanggaran = (float)pelanggaranManusia / tembakanManusia;
-
-    float targetTingkat = std::clamp(0.15f + 0.75f * rasioMasuk - 0.25f * rasioPelanggaran,
-        0.05f, 1.f);
-    tingkatBot += std::clamp(targetTingkat - tingkatBot, -0.10f, 0.10f);
-    tingkatBot = std::clamp(tingkatBot, 0.05f, 1.f);
+    float rasioMasuk = std::max(0.f, std::min((float)bolaMasukManusia / tembakanManusia, 1.f));
+	float rasioPelanggaran = (float)pelanggaranManusia / tembakanManusia;
+	
+	float targetTingkat = std::max(0.05f, std::min(0.15f + 0.75f * rasioMasuk - 0.25f * rasioPelanggaran, 1.f));
+	tingkatBot += std::max(-0.10f, std::min(targetTingkat - tingkatBot, 0.10f));
+	tingkatBot = std::max(0.05f, std::min(tingkatBot, 1.f));
     bot.setTingkatKesulitan(tingkatBot);
 }
 
