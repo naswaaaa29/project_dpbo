@@ -57,17 +57,13 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
         ? 7
         : (7 - penembak.jumlahMasuk());
 
-    // Hanya 3 pelanggaran inti (sesuai teks di GAME RULES)
     bool pelanggaran = false;
     if (putihMasuk) {
         pelanggaran = true;
         alasan = "Bola putih masuk lubang";
-    } else if (kontakPertama == -1) {
-        pelanggaran = true;
-        alasan = "Bola putih tidak mengenai bola apa pun";
-    } else if (kelompokSebelum != Kelompok::belum && sisaSebelum > 0) {
+    } else if (kontakPertama != -1 && kelompokSebelum != Kelompok::belum && sisaSebelum > 0) {
         Jenis kena = jenisDariNomor(kontakPertama);
-        if (kelompokDari(kena) != kelompokSebelum) {
+        if (kena != Jenis::hitam && kelompokDari(kena) != kelompokSebelum) {
             pelanggaran = true;
             alasan = "Bola lawan kena duluan";
         }
