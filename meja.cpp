@@ -237,3 +237,19 @@ void Meja::gambar(sf::RenderWindow& window) const {
     // 8. Semua bola
     for (const auto& b : bola) b.gambar(window);
 }
+
+    int Meja::sisaBola(Kelompok kelompok) const {
+        int sisa = 0;
+
+        for (const auto& b : bola) {
+            if (!b.diMeja() || kelompok == Kelompok::belum)
+                continue;
+
+            if ((kelompok == Kelompok::polos && b.jenis() == Jenis::polos) ||
+                (kelompok == Kelompok::strip && b.jenis() == Jenis::strip)) {
+                sisa++;
+            }
+        }
+
+        return sisa;
+    }

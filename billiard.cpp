@@ -609,7 +609,7 @@ void Billiard::render() {
 
     if (status == Status::Bermain && meja.semuaBolaBerhenti()) {
         if (Bola* putih = meja.bolaPutih())
-            stik.gambar(window, *putih);
+            stik.gambar(window, *putih, meja);
     }
 
     gambarPanelKelompok();
