@@ -74,10 +74,17 @@ class PemainManusia : public Pemain {
             const sf::RenderWindow& window,
             Tembakan& hasil) override;
 
-        void batalkanTembakan() override { menahan = false; kekuatan = 0.f; bidik.kekuatan = 0.f; }
+        void batalkanTembakan() override {
+            menahan = false;
+            kekuatan = 0.f;
+            bidik.kekuatan = 0.f;
+            perluLepas = true;
+        }
 
     private:
-        bool  menahan = false;  
+        bool  menahan = false;
+        // true = tarikan sudah dibatalkan, tunggu tombol kiri dilepas.
+        bool  perluLepas = false;  
         float kekuatan = 0.f;    
         sf::Clock jamIsi;       
 };
