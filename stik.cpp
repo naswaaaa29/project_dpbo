@@ -128,7 +128,13 @@ void Stik::gambar(sf::RenderWindow& window, const Bola& putih,
     batang.setOrigin(0.f, 3.f);
     batang.setPosition(pangkal);
     batang.setRotation(deg);
-    batang.setFillColor(sf::Color(190, 140, 70));
+    const sf::Color warnaStik[4] = {
+        sf::Color(190, 140, 70),   
+        sf::Color(55, 62, 75),    
+        sf::Color(165, 55, 65),    
+        sf::Color(215, 175, 130)   
+    };
+    batang.setFillColor(warnaStik[indeksWarna]);
     window.draw(batang);
 
     sf::RectangleShape tip(sf::Vector2f(10.f, 6.f));

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 #include "suara.h"
 
 static void teksTengah(sf::Text& t, float cx, float cy) {
@@ -107,14 +108,14 @@ static void gambarIkonKelompok(sf::RenderWindow& w, sf::Vector2f p, float r, Kel
 }
 
 static void gambarIkonTombol(sf::RenderWindow& w, sf::Vector2f c, int jenis, sf::Color col) {
-    if (jenis == 1) { // Segitiga Play
+    if (jenis == 1) {
         sf::ConvexShape tri(3);
         tri.setPoint(0, {c.x - 5.f, c.y - 7.f});
         tri.setPoint(1, {c.x - 5.f, c.y + 7.f});
         tri.setPoint(2, {c.x + 7.f, c.y});
         tri.setFillColor(col);
         w.draw(tri);
-    } else if (jenis == 2) { // Ikon Bot
+    } else if (jenis == 2) {
         sf::RectangleShape kepala({16.f, 12.f});
         kepala.setOrigin(8.f, 6.f);
         kepala.setPosition(c.x, c.y + 1.f);
@@ -135,7 +136,7 @@ static void gambarIkonTombol(sf::RenderWindow& w, sf::Vector2f c, int jenis, sf:
             mata.setFillColor(col);
             w.draw(mata);
         }
-    } else if (jenis == 3) { // Panah Kiri (Back)
+    } else if (jenis == 3) {
         sf::RectangleShape garis({11.f, 2.f});
         garis.setOrigin(5.5f, 1.f);
         garis.setPosition(c.x + 1.f, c.y);
@@ -148,7 +149,7 @@ static void gambarIkonTombol(sf::RenderWindow& w, sf::Vector2f c, int jenis, sf:
         ujung.setPoint(2, {c.x - 1.f, c.y + 4.f});
         ujung.setFillColor(col);
         w.draw(ujung);
-    } else if (jenis == 4) { // Ikon Keluar
+    } else if (jenis == 4) {
         sf::RectangleShape pintu({10.f, 14.f});
         pintu.setOrigin(5.f, 7.f);
         pintu.setPosition(c.x - 2.f, c.y);
@@ -189,69 +190,152 @@ static void gambarTombol(sf::RenderWindow& w, const sf::Font& f, bool adaFont,
     }
 }
 
-// ---------------- Layar pengaturan (tambahan) ----------------
-// Data pengaturan disimpan di sini, jadi billiard.h tidak perlu diubah.
+// ---------------- Fitur Tambahan: Pengaturan, Nama Pemain & Combo Toast ----------------
 namespace {
 
-struct DataPengaturan {
+struct ComboToast {
+    std::string pesan;
+    sf::Color warna;
+    sf::Vector2f pos;
+    float sisaWaktu;
+    float durasiTotal;
+};
+
+struct DataTambahan {
+    // 1. Pengaturan, Tema Meja & Warna Stik (terpisah)
     bool buka = false;
-    int  pilihanKesulitan = 1;          // 0 = mudah, 1 = sedang, 2 = sulit
+    int pilihanKesulitan = 1;
+    int pilihanTemaMeja = 0; // 0: Hijau, 1: Biru, 2: Maroon, 3: Ungu
+    int pilihanTemaStik = 0; // 0: Kayu, 1: Carbon, 2: Merah, 3: Maple
 
     sf::FloatRect tombolMenu{380.f, 420.f, 240.f, 52.f};
-    sf::FloatRect tombolSfxKurang{596.f, 158.f, 58.f, 44.f};
-    sf::FloatRect tombolSfxTambah{666.f, 158.f, 58.f, 44.f};
-    sf::FloatRect tombolMusikKurang{596.f, 214.f, 58.f, 44.f};
-    sf::FloatRect tombolMusikTambah{666.f, 214.f, 58.f, 44.f};
-    sf::FloatRect tombolSuara{596.f, 278.f, 128.f, 44.f};
-    sf::FloatRect tombolMudah{500.f, 348.f, 96.f, 44.f};
-    sf::FloatRect tombolSedang{604.f, 348.f, 96.f, 44.f};
-    sf::FloatRect tombolSulit{708.f, 348.f, 96.f, 44.f};
-    sf::FloatRect tombolKembali{420.f, 452.f, 160.f, 44.f};
+    sf::FloatRect tombolSfxKurang{596.f, 138.f, 58.f, 38.f};
+    sf::FloatRect tombolSfxTambah{666.f, 138.f, 58.f, 38.f};
+    sf::FloatRect tombolMusikKurang{596.f, 186.f, 58.f, 38.f};
+    sf::FloatRect tombolMusikTambah{666.f, 186.f, 58.f, 38.f};
+    sf::FloatRect tombolSuara{596.f, 234.f, 128.f, 38.f};
+    sf::FloatRect tombolMudah{500.f, 286.f, 96.f, 38.f};
+    sf::FloatRect tombolSedang{604.f, 286.f, 96.f, 38.f};
+    sf::FloatRect tombolSulit{708.f, 286.f, 96.f, 38.f};
+
+    // Baris pilih warna MEJA (4 pilihan)
+    sf::FloatRect tombolMeja[4] = {
+        {460.f, 338.f, 82.f, 38.f},
+        {548.f, 338.f, 82.f, 38.f},
+        {636.f, 338.f, 82.f, 38.f},
+        {724.f, 338.f, 82.f, 38.f}
+    };
+
+    // Baris pilih warna STIK (4 pilihan)
+    sf::FloatRect tombolStik[4] = {
+        {460.f, 390.f, 82.f, 38.f},
+        {548.f, 390.f, 82.f, 38.f},
+        {636.f, 390.f, 82.f, 38.f},
+        {724.f, 390.f, 82.f, 38.f}
+    };
+
+    sf::FloatRect tombolKembali{420.f, 456.f, 160.f, 44.f};
 
     bool hMenu = false;
     bool hSfxKurang = false, hSfxTambah = false;
     bool hMusikKurang = false, hMusikTambah = false;
     bool hSuara = false, hMudah = false, hSedang = false, hSulit = false;
+    bool hMeja[4] = {false, false, false, false};
+    bool hStik[4] = {false, false, false, false};
     bool hKembali = false;
+
+    // 2. Custom Nama Pemain 1 & 2
+    std::string nama1 = "Pemain 1";
+    std::string nama2 = "Pemain 2";
+    int fokusInput = 0;
+    sf::FloatRect kotakNama1{180.f, 392.f, 130.f, 34.f};
+    sf::FloatRect kotakNama2{325.f, 392.f, 130.f, 34.f};
+
+    // 3. Combo Toast & Streak
+    std::vector<ComboToast> daftarToast;
+    int streakP1 = 0;
+    int streakP2 = 0;
 };
 
-DataPengaturan setelan;
+DataTambahan extra;
 
-// Nilai awal tingkat bot sesuai pilihan di layar pengaturan.
+void tambahToast(const std::string& teks, sf::Color warna, sf::Vector2f posisi = {500.f, 275.f}) {
+    extra.daftarToast.push_back({teks, warna, posisi, 1.8f, 1.8f});
+}
+
+void updateToast(float dt) {
+    for (auto& t : extra.daftarToast) {
+        t.sisaWaktu -= dt;
+        t.pos.y -= 32.f * dt;
+    }
+    extra.daftarToast.erase(
+        std::remove_if(extra.daftarToast.begin(), extra.daftarToast.end(),
+                       [](const ComboToast& t) { return t.sisaWaktu <= 0.f; }),
+        extra.daftarToast.end()
+    );
+}
+
+void gambarSemuaToast(sf::RenderWindow& window, const sf::Font& font, bool adaFont) {
+    if (!adaFont) return;
+    for (const auto& t : extra.daftarToast) {
+        float rasio = std::max(0.f, std::min(1.f, t.sisaWaktu / (t.durasiTotal * 0.45f)));
+        sf::Uint8 alpha = (sf::Uint8)(255 * rasio);
+
+        sf::Text txt(t.pesan, font, 22);
+        teksTengah(txt, t.pos.x, t.pos.y);
+
+        sf::Text shadow = txt;
+        shadow.setFillColor(sf::Color(12, 14, 18, (sf::Uint8)(210 * rasio)));
+        shadow.move(2.f, 2.f);
+        window.draw(shadow);
+
+        txt.setFillColor(sf::Color(t.warna.r, t.warna.g, t.warna.b, alpha));
+        window.draw(txt);
+    }
+}
+
 float kesulitanAwalDari(int pilihan) {
-    if (pilihan == 0) return 0.30f;    // mudah
-    if (pilihan == 2) return 0.75f;    // sulit
-    return 0.50f;                      // sedang
+    if (pilihan == 0) return 0.30f;
+    if (pilihan == 2) return 0.75f;
+    return 0.50f;
 }
 
 void lupakanHoverPengaturan() {
-    setelan.hSfxKurang = setelan.hSfxTambah = false;
-    setelan.hMusikKurang = setelan.hMusikTambah = false;
-    setelan.hSuara = false;
-    setelan.hMudah = setelan.hSedang = setelan.hSulit = false;
-    setelan.hKembali = false;
+    extra.hSfxKurang = extra.hSfxTambah = false;
+    extra.hMusikKurang = extra.hMusikTambah = false;
+    extra.hSuara = false;
+    extra.hMudah = extra.hSedang = extra.hSulit = false;
+    for (int i = 0; i < 4; ++i) {
+        extra.hMeja[i] = false;
+        extra.hStik[i] = false;
+    }
+    extra.hKembali = false;
 }
 
-void prosesEventPengaturan(const sf::Event& event) {
+void prosesEventPengaturan(const sf::Event& event, Meja& meja, Stik& stik) {
     if (event.type == sf::Event::KeyPressed &&
         event.key.code == sf::Keyboard::Escape) {
         Suara::klik();
-        setelan.buka = false;
+        extra.buka = false;
         lupakanHoverPengaturan();
         return;
     }
 
     if (event.type == sf::Event::MouseMoved) {
         sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
-        setelan.hSfxKurang = setelan.tombolSfxKurang.contains(m);
-        setelan.hSfxTambah = setelan.tombolSfxTambah.contains(m);
-        setelan.hMusikKurang = setelan.tombolMusikKurang.contains(m);
-        setelan.hMusikTambah = setelan.tombolMusikTambah.contains(m);
-        setelan.hSuara = setelan.tombolSuara.contains(m);
-        setelan.hMudah = setelan.tombolMudah.contains(m);
-        setelan.hSedang = setelan.tombolSedang.contains(m);
-        setelan.hSulit = setelan.tombolSulit.contains(m);
-        setelan.hKembali = setelan.tombolKembali.contains(m);
+        extra.hSfxKurang = extra.tombolSfxKurang.contains(m);
+        extra.hSfxTambah = extra.tombolSfxTambah.contains(m);
+        extra.hMusikKurang = extra.tombolMusikKurang.contains(m);
+        extra.hMusikTambah = extra.tombolMusikTambah.contains(m);
+        extra.hSuara = extra.tombolSuara.contains(m);
+        extra.hMudah = extra.tombolMudah.contains(m);
+        extra.hSedang = extra.tombolSedang.contains(m);
+        extra.hSulit = extra.tombolSulit.contains(m);
+        for (int i = 0; i < 4; ++i) {
+            extra.hMeja[i] = extra.tombolMeja[i].contains(m);
+            extra.hStik[i] = extra.tombolStik[i].contains(m);
+        }
+        extra.hKembali = extra.tombolKembali.contains(m);
         return;
     }
 
@@ -259,43 +343,59 @@ void prosesEventPengaturan(const sf::Event& event) {
         event.mouseButton.button == sf::Mouse::Left) {
         sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
 
-        if (setelan.tombolSfxKurang.contains(m)) {
+        if (extra.tombolSfxKurang.contains(m)) {
             Suara::setVolume(Suara::volume() - 10.f);
             Suara::klik();
         }
-        else if (setelan.tombolSfxTambah.contains(m)) {
+        else if (extra.tombolSfxTambah.contains(m)) {
             Suara::setVolume(Suara::volume() + 10.f);
             Suara::klik();
         }
-        else if (setelan.tombolMusikKurang.contains(m)) {
+        else if (extra.tombolMusikKurang.contains(m)) {
             Suara::setVolumeMusik(Suara::volumeMusik() - 10.f);
             Suara::klik();
         }
-        else if (setelan.tombolMusikTambah.contains(m)) {
+        else if (extra.tombolMusikTambah.contains(m)) {
             Suara::setVolumeMusik(Suara::volumeMusik() + 10.f);
             Suara::klik();
         }
-        else if (setelan.tombolSuara.contains(m)) {
-            bool mauNyala = Suara::bisu();   // kalau sedang bisu, klik berarti nyalakan
+        else if (extra.tombolSuara.contains(m)) {
+            bool mauNyala = Suara::bisu();
             Suara::bisukan(!mauNyala);
             if (mauNyala) Suara::klik();
         }
-        else if (setelan.tombolMudah.contains(m)) {
-            setelan.pilihanKesulitan = 0;
+        else if (extra.tombolMudah.contains(m)) {
+            extra.pilihanKesulitan = 0;
             Suara::klik();
         }
-        else if (setelan.tombolSedang.contains(m)) {
-            setelan.pilihanKesulitan = 1;
+        else if (extra.tombolSedang.contains(m)) {
+            extra.pilihanKesulitan = 1;
             Suara::klik();
         }
-        else if (setelan.tombolSulit.contains(m)) {
-            setelan.pilihanKesulitan = 2;
+        else if (extra.tombolSulit.contains(m)) {
+            extra.pilihanKesulitan = 2;
             Suara::klik();
         }
-        else if (setelan.tombolKembali.contains(m)) {
+        else if (extra.tombolKembali.contains(m)) {
             Suara::klik();
-            setelan.buka = false;
+            extra.buka = false;
             lupakanHoverPengaturan();
+        }
+        else {
+            for (int i = 0; i < 4; ++i) {
+                if (extra.tombolMeja[i].contains(m)) {
+                    extra.pilihanTemaMeja = i;
+                    meja.setTema(i);
+                    Suara::klik();
+                    break;
+                }
+                if (extra.tombolStik[i].contains(m)) {
+                    extra.pilihanTemaStik = i;
+                    stik.setWarna(i);
+                    Suara::klik();
+                    break;
+                }
+            }
         }
     }
 }
@@ -303,21 +403,21 @@ void prosesEventPengaturan(const sf::Event& event) {
 void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool adaFont) {
     window.clear(sf::Color(20, 23, 28));
 
-    sf::FloatRect kartu(180.f, 60.f, 640.f, 490.f);
+    sf::FloatRect kartu(180.f, 48.f, 640.f, 505.f);
     gambarRoundRect(window,
         sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
         27.5f, sf::Color(55, 60, 72));
     gambarRoundRect(window, kartu, 26.f, sf::Color(28, 31, 38, 248));
 
     if (adaFont) {
-        sf::Text judul("PENGATURAN", font, 34);
+        sf::Text judul("PENGATURAN", font, 30);
         judul.setFillColor(sf::Color(240, 242, 246));
-        teksTengah(judul, 500.f, 108.f);
+        teksTengah(judul, 500.f, 90.f);
         window.draw(judul);
     }
 
     sf::RectangleShape garis({560.f, 1.5f});
-    garis.setPosition(220.f, 145.f);
+    garis.setPosition(220.f, 122.f);
     garis.setFillColor(sf::Color(48, 53, 64));
     window.draw(garis);
 
@@ -328,76 +428,116 @@ void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool 
     const sf::Color pinggir(75, 82, 95);
     const sf::Color angka(86, 198, 128);
 
-    // 1. Volume efek suara (SFX)
+    // 1. Volume SFX
     if (adaFont) {
-        sf::Text label("Volume Efek (SFX)", font, 17);
+        sf::Text label("Volume Efek (SFX)", font, 16);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 164.f);
+        label.setPosition(220.f, 146.f);
         window.draw(label);
 
-        sf::Text nilai(std::to_string((int)(Suara::volume() + 0.5f)) + "%", font, 17);
+        sf::Text nilai(std::to_string((int)(Suara::volume() + 0.5f)) + "%", font, 16);
         nilai.setFillColor(angka);
-        teksTengah(nilai, 566.f, 180.f);
+        teksTengah(nilai, 566.f, 157.f);
         window.draw(nilai);
     }
-    gambarTombol(window, font, adaFont, setelan.tombolSfxKurang, "-", 22,
-                 normal, sorot, setelan.hSfxKurang, 0, pinggir);
-    gambarTombol(window, font, adaFont, setelan.tombolSfxTambah, "+", 22,
-                 normal, sorot, setelan.hSfxTambah, 0, pinggir);
+    gambarTombol(window, font, adaFont, extra.tombolSfxKurang, "-", 20, normal, sorot, extra.hSfxKurang, 0, pinggir);
+    gambarTombol(window, font, adaFont, extra.tombolSfxTambah, "+", 20, normal, sorot, extra.hSfxTambah, 0, pinggir);
 
-    // 2. Volume backsound
+    // 2. Volume Musik
     if (adaFont) {
-        sf::Text label("Volume Musik", font, 17);
+        sf::Text label("Volume Musik", font, 16);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 220.f);
+        label.setPosition(220.f, 194.f);
         window.draw(label);
 
-        sf::Text nilai(std::to_string((int)(Suara::volumeMusik() + 0.5f)) + "%", font, 17);
+        sf::Text nilai(std::to_string((int)(Suara::volumeMusik() + 0.5f)) + "%", font, 16);
         nilai.setFillColor(angka);
-        teksTengah(nilai, 566.f, 236.f);
+        teksTengah(nilai, 566.f, 205.f);
         window.draw(nilai);
     }
-    gambarTombol(window, font, adaFont, setelan.tombolMusikKurang, "-", 22,
-                 normal, sorot, setelan.hMusikKurang, 0, pinggir);
-    gambarTombol(window, font, adaFont, setelan.tombolMusikTambah, "+", 22,
-                 normal, sorot, setelan.hMusikTambah, 0, pinggir);
+    gambarTombol(window, font, adaFont, extra.tombolMusikKurang, "-", 20, normal, sorot, extra.hMusikKurang, 0, pinggir);
+    gambarTombol(window, font, adaFont, extra.tombolMusikTambah, "+", 20, normal, sorot, extra.hMusikTambah, 0, pinggir);
 
-    // 3. Efek suara nyala / bisu (bisu = semua suara, termasuk backsound)
+    // 3. Efek suara
     if (adaFont) {
-        sf::Text label("Efek Suara", font, 17);
+        sf::Text label("Efek Suara", font, 16);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 284.f);
+        label.setPosition(220.f, 242.f);
         window.draw(label);
     }
     bool nyala = !Suara::bisu();
-    gambarTombol(window, font, adaFont, setelan.tombolSuara, nyala ? "NYALA" : "BISU", 16,
+    gambarTombol(window, font, adaFont, extra.tombolSuara, nyala ? "NYALA" : "BISU", 15,
                  nyala ? hijau : sf::Color(150, 60, 60),
                  nyala ? hijauTerang : sf::Color(175, 72, 72),
-                 setelan.hSuara, 0, pinggir);
+                 extra.hSuara, 0, pinggir);
 
-    // 4. Kesulitan awal bot
+    // 4. Kesulitan Bot
     if (adaFont) {
-        sf::Text label("Kesulitan Awal Bot", font, 17);
+        sf::Text label("Kesulitan Awal Bot", font, 16);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 354.f);
+        label.setPosition(220.f, 294.f);
         window.draw(label);
     }
     const char* namaTingkat[3] = { "MUDAH", "SEDANG", "SULIT" };
-    const sf::FloatRect kotakTingkat[3] = { setelan.tombolMudah, setelan.tombolSedang, setelan.tombolSulit };
-    const bool hoverTingkat[3] = { setelan.hMudah, setelan.hSedang, setelan.hSulit };
+    const sf::FloatRect kotakTingkat[3] = { extra.tombolMudah, extra.tombolSedang, extra.tombolSulit };
+    const bool hoverTingkat[3] = { extra.hMudah, extra.hSedang, extra.hSulit };
     for (int i = 0; i < 3; ++i) {
-        bool dipilih = (setelan.pilihanKesulitan == i);
+        bool dipilih = (extra.pilihanKesulitan == i);
         gambarTombol(window, font, adaFont, kotakTingkat[i], namaTingkat[i], 13,
                      dipilih ? hijau : normal,
                      dipilih ? hijauTerang : sorot,
                      hoverTingkat[i], 0, pinggir);
     }
 
-    gambarTombol(window, font, adaFont, setelan.tombolKembali, "KEMBALI", 15,
-                 normal, sorot, setelan.hKembali, 3, pinggir);
+    // 5. Warna Kain Meja (bebas pilih sendiri)
+    if (adaFont) {
+        sf::Text label("Warna Meja", font, 16);
+        label.setFillColor(sf::Color(235, 238, 242));
+        label.setPosition(220.f, 346.f);
+        window.draw(label);
+    }
+    const char* namaMeja[4] = { "HIJAU", "BIRU", "MAROON", "UNGU" };
+    const sf::Color aksenMeja[4] = {
+        sf::Color(44, 145, 82),
+        sf::Color(35, 110, 190),
+        sf::Color(165, 45, 65),
+        sf::Color(115, 65, 150)
+    };
+    for (int i = 0; i < 4; ++i) {
+        bool dipilih = (extra.pilihanTemaMeja == i);
+        gambarTombol(window, font, adaFont, extra.tombolMeja[i], namaMeja[i], 12,
+                     dipilih ? aksenMeja[i] : normal,
+                     aksenMeja[i],
+                     extra.hMeja[i], 0, dipilih ? sf::Color::White : pinggir);
+    }
+
+    // 6. Warna Stik Biliar (bebas pilih terpisah dari meja)
+    if (adaFont) {
+        sf::Text label("Warna Stik", font, 16);
+        label.setFillColor(sf::Color(235, 238, 242));
+        label.setPosition(220.f, 398.f);
+        window.draw(label);
+    }
+    const char* namaStik[4] = { "KAYU", "CARBON", "MERAH", "MAPLE" };
+    const sf::Color aksenStik[4] = {
+        sf::Color(175, 125, 60),
+        sf::Color(65, 72, 86),
+        sf::Color(165, 55, 65),
+        sf::Color(195, 155, 110)
+    };
+    for (int i = 0; i < 4; ++i) {
+        bool dipilih = (extra.pilihanTemaStik == i);
+        gambarTombol(window, font, adaFont, extra.tombolStik[i], namaStik[i], 12,
+                     dipilih ? aksenStik[i] : normal,
+                     aksenStik[i],
+                     extra.hStik[i], 0, dipilih ? sf::Color::White : pinggir);
+    }
+
+    gambarTombol(window, font, adaFont, extra.tombolKembali, "KEMBALI", 15,
+                 normal, sorot, extra.hKembali, 3, pinggir);
 
     if (adaFont) {
-        sf::Text hint("Tekan ESC untuk kembali", font, 13);
+        sf::Text hint("Tekan ESC untuk kembali", font, 12);
         hint.setFillColor(sf::Color(145, 152, 165));
         teksTengah(hint, 500.f, 522.f);
         window.draw(hint);
@@ -406,7 +546,7 @@ void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool 
     window.display();
 }
 
-}
+} // namespace
 
 Billiard::Billiard()
     : window(sf::VideoMode(1000, 600), "Billiard - Kelompok 01"),
@@ -463,51 +603,46 @@ void Billiard::prosesEvent() {
             continue;
         }
 
-        // SFX: tombol M membisukan / menyalakan seluruh suara.
-        if (event.type == sf::Event::KeyPressed &&
+        // Shortcut M untuk mute (jangan aktif saat sedang mengetik nama di layar Aturan!)
+        bool sedangKetikNama = (status == Status::Aturan && mode == ModeMain::DuaPemain && extra.fokusInput != 0);
+        if (!sedangKetikNama && event.type == sf::Event::KeyPressed &&
             event.key.code == sf::Keyboard::M) {
             Suara::alihkanBisu();
             continue;
         }
 
         if (status == Status::Menu) {
-            if (setelan.buka) {
-                prosesEventPengaturan(event);
+            if (extra.buka) {
+                prosesEventPengaturan(event, meja, stik);
                 continue;
             }
 
             if (event.type == sf::Event::MouseMoved) {
-                sf::Vector2f m(
-                    (float)event.mouseMove.x,
-                    (float)event.mouseMove.y
-                );
-
+                sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverTombol = tombolMulai.contains(m);
                 hoverVsBot = tombolVsBot.contains(m);
-                setelan.hMenu = setelan.tombolMenu.contains(m);
+                extra.hMenu = extra.tombolMenu.contains(m);
             }
 
             else if (event.type == sf::Event::MouseButtonReleased &&
                      event.mouseButton.button == sf::Mouse::Left) {
-
-                sf::Vector2f m(
-                    (float)event.mouseButton.x,
-                    (float)event.mouseButton.y
-                );
+                sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
 
                 if (tombolMulai.contains(m)) {
                     Suara::klik();
                     mode = ModeMain::DuaPemain;
+                    extra.fokusInput = 1;
                     status = Status::Aturan;
                 }
                 else if (tombolVsBot.contains(m)) {
                     Suara::klik();
                     mode = ModeMain::VsBot;
+                    extra.fokusInput = 0;
                     status = Status::Aturan;
                 }
-                else if (setelan.tombolMenu.contains(m)) {
+                else if (extra.tombolMenu.contains(m)) {
                     Suara::klik();
-                    setelan.buka = true;
+                    extra.buka = true;
                     lupakanHoverPengaturan();
                 }
             }
@@ -515,48 +650,77 @@ void Billiard::prosesEvent() {
             else if (event.type == sf::Event::KeyPressed &&
                      (event.key.code == sf::Keyboard::Return ||
                       event.key.code == sf::Keyboard::Space)) {
-
                 mode = ModeMain::DuaPemain;
+                extra.fokusInput = 1;
                 status = Status::Aturan;
             }
         }
 
         else if (status == Status::Aturan) {
             if (event.type == sf::Event::MouseMoved) {
-                sf::Vector2f m(
-                    (float)event.mouseMove.x,
-                    (float)event.mouseMove.y
-                );
+                sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverLanjut = tombolLanjut.contains(m);
                 hoverKembali = tombolKembali.contains(m);
             }
 
             else if (event.type == sf::Event::MouseButtonReleased &&
                      event.mouseButton.button == sf::Mouse::Left) {
-                sf::Vector2f m(
-                    (float)event.mouseButton.x,
-                    (float)event.mouseButton.y
-                );
+                sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
 
-                if (tombolKembali.contains(m)) {
+                if (mode == ModeMain::DuaPemain && extra.kotakNama1.contains(m)) {
                     Suara::klik();
+                    extra.fokusInput = 1;
+                }
+                else if (mode == ModeMain::DuaPemain && extra.kotakNama2.contains(m)) {
+                    Suara::klik();
+                    extra.fokusInput = 2;
+                }
+                else if (tombolKembali.contains(m)) {
+                    Suara::klik();
+                    extra.fokusInput = 0;
                     status = Status::Menu;
                 }
-
                 else if (tombolLanjut.contains(m)) {
                     Suara::klik();
+                    extra.fokusInput = 0;
                     mulaiGame();
+                }
+                else {
+                    extra.fokusInput = 0;
+                }
+            }
+
+            // Input keyboard untuk mengganti nama Pemain 1 & Pemain 2
+            else if (mode == ModeMain::DuaPemain && extra.fokusInput != 0 &&
+                     event.type == sf::Event::TextEntered) {
+                std::string& targetNama = (extra.fokusInput == 1) ? extra.nama1 : extra.nama2;
+                sf::Uint32 ch = event.text.unicode;
+
+                if (ch == 8) { // Backspace
+                    if (!targetNama.empty()) targetNama.pop_back();
+                }
+                else if (ch == 9 || ch == 13) { // Tab atau Enter -> pindah kotak / mulai
+                    if (extra.fokusInput == 1) extra.fokusInput = 2;
+                    else {
+                        extra.fokusInput = 0;
+                        mulaiGame();
+                    }
+                }
+                else if (ch >= 32 && ch < 127 && targetNama.size() < 12) {
+                    targetNama += static_cast<char>(ch);
                 }
             }
         }
     
-        else if(status == Status::Bermain){
-            if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape){
-                bukaJeda();
+        else if (status == Status::Bermain) {
+            if (event.type == sf::Event::KeyPressed) {
+                if (event.key.code == sf::Keyboard::Escape) {
+                    bukaJeda();
+                }
             }
 
-            else if (event.type == sf::Event::MouseMoved){
-                sf::Vector2f m((float) event.mouseMove.x, (float) event.mouseMove.y);
+            else if (event.type == sf::Event::MouseMoved) {
+                sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverJeda = tombolJeda.contains(m);
             }
 
@@ -570,7 +734,6 @@ void Billiard::prosesEvent() {
             if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape) {
                 lanjutDariJeda();
             }
-
             else if (event.type == sf::Event::MouseMoved) {
                 sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverLanjutkan  = tombolLanjutkan.contains(m);
@@ -578,11 +741,9 @@ void Billiard::prosesEvent() {
             }
             else if (event.type == sf::Event::MouseButtonReleased && event.mouseButton.button == sf::Mouse::Left) {
                 sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
-                
                 if (tombolLanjutkan.contains(m)) {
                     lanjutDariJeda();
                 }
-                
                 else if (tombolKeluarJeda.contains(m)) {
                     Suara::klik();
                     hoverYa = hoverTidak = false;
@@ -595,7 +756,6 @@ void Billiard::prosesEvent() {
             if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape) {
                 status = Status::Jeda;
             }
-
             else if (event.type == sf::Event::MouseMoved) {
                 sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverYa = tombolYa.contains(m);
@@ -603,12 +763,10 @@ void Billiard::prosesEvent() {
             }
             else if (event.type == sf::Event::MouseButtonReleased && event.mouseButton.button == sf::Mouse::Left) {
                 sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
-                
                 if (tombolYa.contains(m)) {
                     Suara::klik();
                     keluarKeMenu();
                 }
-                
                 else if (tombolTidak.contains(m)) {
                     Suara::klik();
                     status = Status::Jeda;
@@ -622,27 +780,22 @@ void Billiard::prosesEvent() {
                  event.key.code == sf::Keyboard::Space)) {
                 mulaiGame();
             }
-
             else if (event.type == sf::Event::KeyPressed &&
                      event.key.code == sf::Keyboard::Escape) {
                 keluarKeMenu();
             }
-
             else if (event.type == sf::Event::MouseMoved) {
                 sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
                 hoverMainLagi = tombolMainLagi.contains(m);
                 hoverMenuSelesai = tombolMenuSelesai.contains(m);
             }
-
             else if (event.type == sf::Event::MouseButtonReleased &&
                      event.mouseButton.button == sf::Mouse::Left) {
                 sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
-
                 if (tombolMainLagi.contains(m)) {
                     Suara::klik();
                     mulaiGame();
                 }
-
                 else if (tombolMenuSelesai.contains(m)) {
                     Suara::klik();
                     keluarKeMenu();
@@ -668,30 +821,45 @@ void Billiard::perbaruiKesulitanBot(HasilGiliran hasil, int masukBaru) {
     bolaMasukManusia += std::max(0, masukBaru);
     if (hasil == HasilGiliran::PelanggaranGantiGiliran) pelanggaranManusia++;
 
-    float rasioMasuk = std::clamp((float)bolaMasukManusia / tembakanManusia, 0.f, 1.f);
+    float rasioMasuk = std::max(0.f, std::min((float)bolaMasukManusia / tembakanManusia, 1.f));
     float rasioPelanggaran = (float)pelanggaranManusia / tembakanManusia;
-
-    float targetTingkat = std::clamp(0.15f + 0.75f * rasioMasuk - 0.25f * rasioPelanggaran,
-        0.05f, 1.f);
-    tingkatBot += std::clamp(targetTingkat - tingkatBot, -0.10f, 0.10f);
-    tingkatBot = std::clamp(tingkatBot, 0.05f, 1.f);
+    
+    float targetTingkat = std::max(0.05f, std::min(0.15f + 0.75f * rasioMasuk - 0.25f * rasioPelanggaran, 1.f));
+    tingkatBot += std::max(-0.10f, std::min(targetTingkat - tingkatBot, 0.10f));
+    tingkatBot = std::max(0.05f, std::min(tingkatBot, 1.f));
     bot.setTingkatKesulitan(tingkatBot);
 }
 
 void Billiard::mulaiGame() {
     meja.susunBola();
+    meja.setTema(extra.pilihanTemaMeja);
+    stik.setWarna(extra.pilihanTemaStik);
+
     pemain.reset();
     pemain2.reset();
     bot.reset();
+
+    // Terapkan nama custom jika mode 2 Pemain
+    if (mode == ModeMain::DuaPemain) {
+        pemain.setNama(extra.nama1.empty() ? "Pemain 1" : extra.nama1);
+        pemain2.setNama(extra.nama2.empty() ? "Pemain 2" : extra.nama2);
+    } else {
+        pemain.setNama("Pemain 1");
+    }
+
     pemain.batalkanTembakan();
     pemain2.batalkanTembakan();
     bot.batalkanTembakan();
     aturan.reset();
 
+    extra.daftarToast.clear();
+    extra.streakP1 = 0;
+    extra.streakP2 = 0;
+
     tembakanManusia = 0;
     bolaMasukManusia = 0;
     pelanggaranManusia = 0;
-    tingkatBot = kesulitanAwalDari(setelan.pilihanKesulitan);
+    tingkatBot = kesulitanAwalDari(extra.pilihanKesulitan);
     bot.setTingkatKesulitan(tingkatBot);
 
     aktif = &pemain;
@@ -712,7 +880,7 @@ void Billiard::mulaiGame() {
 void Billiard::bukaJeda() {
     Suara::jeda();
     Suara::jedakanMusik(true);
-    aktif -> batalkanTembakan();
+    aktif->batalkanTembakan();
     hoverJeda = false;
     hoverLanjutkan = hoverKeluarJeda = false;
     status = Status::Jeda;
@@ -726,18 +894,19 @@ void Billiard::lanjutDariJeda(){
 }
 
 void Billiard::keluarKeMenu() {
-    aktif -> batalkanTembakan();
+    aktif->batalkanTembakan();
     tembakanBerjalan = false;
     notifSisa = 0.f;
+    extra.daftarToast.clear();
     hoverTombol = false;
     hoverVsBot = false;
-    setelan.buka = false;
+    extra.buka = false;
     status = Status::Menu;
 }
 
 void Billiard::gantiGiliran() {
     Pemain* lawan = lawanDari(aktif);
-    aktif -> setGiliran(false);
+    aktif->setGiliran(false);
     lawan->setGiliran(true);
     aktif = lawan;
     if (aktif == &bot) bot.siapkanGiliran();
@@ -746,8 +915,11 @@ void Billiard::gantiGiliran() {
 void Billiard::selesaiTembakan() {
     tembakanBerjalan = false;
 
-    for (int nomor : meja.ambilBolaMasuk()){
-        for(const Bola& b : meja.daftarBola()){
+    std::vector<int> daftarMasuk = meja.ambilBolaMasuk();
+    int jumlahBolaMasuk = (int)daftarMasuk.size();
+
+    for (int nomor : daftarMasuk) {
+        for (const Bola& b : meja.daftarBola()) {
             if (b.nomor() == nomor) {
                 aturan.bolaMasuk(b);
                 break;
@@ -764,10 +936,11 @@ void Billiard::selesaiTembakan() {
         aturan.catatKontakPertama(kontak);
 
     Pemain* lawan = lawanDari(aktif);
-    bool belumPunyaKelompok = (aktif ->kelompok() == Kelompok::belum);
+    bool belumPunyaKelompok = (aktif->kelompok() == Kelompok::belum);
     int masukSebelum = aktif->jumlahMasuk();
 
     HasilGiliran hasil = aturan.evaluasi(*aktif, *lawan, meja);
+    int& streakAktif = (aktif == &pemain) ? extra.streakP1 : extra.streakP2;
 
     if (aktif == &pemain)
         perbaruiKesulitanBot(hasil, aktif->jumlahMasuk() - masukSebelum);
@@ -789,21 +962,38 @@ void Billiard::selesaiTembakan() {
     }
 
     if (hasil == HasilGiliran::PelanggaranGantiGiliran) {
+        streakAktif = 0;
         notifTeks = "Pelanggaran! " + aturan.alasanTerakhir() + ".";
         notifSisa = 3.5f;
+        tambahToast("FOUL! SCRATCH!", sf::Color(255, 95, 95));
         Suara::pelanggaran();
         gantiGiliran();
         return;
     }
 
-    // Keterangan yang tampil setelah tembakan selesai.
+    // Trigger Combo Toast berdasarkan hasil tembakan
+    if (hasil == HasilGiliran::LanjutMain && jumlahBolaMasuk > 0) {
+        streakAktif += jumlahBolaMasuk;
+        if (jumlahBolaMasuk >= 2) {
+            tambahToast("DOUBLE POT! (+" + std::to_string(jumlahBolaMasuk) + ")", sf::Color(255, 215, 70));
+        } else if (streakAktif >= 2) {
+            tambahToast("ON FIRE! " + std::to_string(streakAktif) + "x STREAK!", sf::Color(255, 150, 55));
+        } else {
+            tambahToast("NICE SHOT!", sf::Color(98, 230, 145));
+        }
+    } else {
+        streakAktif = 0;
+        if (jumlahBolaMasuk == 0) {
+            tambahToast("MISS!", sf::Color(185, 192, 205));
+        }
+    }
+
     std::string info;
     if (belumPunyaKelompok && aktif->kelompok() != Kelompok::belum) {
         info = aktif->nama() + " mendapat bola " + namaKelompok(aktif->kelompok()) +
                "  |  " + lawan->nama() + " mendapat bola " + namaKelompok(lawan->kelompok());
     }
 
-    // Memasukkan bola lawan bukan pelanggaran, tapi tetap diberi tahu.
     if (aturan.alasanTerakhir() == "Memasukkan bola lawan") {
         if (!info.empty()) info += "  |  ";
         info += "Memasukkan bola lawan";
@@ -822,16 +1012,17 @@ void Billiard::update(float dt) {
     if (status != Status::Bermain) return;
 
     meja.update(dt);
+    updateToast(dt);
 
     if (notifSisa > 0.f) notifSisa -= dt;
 
     if (!meja.semuaBolaBerhenti()) return;
 
-    if(tembakanBerjalan) selesaiTembakan();
+    if (tembakanBerjalan) selesaiTembakan();
     if (status != Status::Bermain) return;
 
     Tembakan t;
-    bool menembak = aktif-> ambilTembakan(meja, window, t);
+    bool menembak = aktif->ambilTembakan(meja, window, t);
 
     stik.aturBidik(aktif->bidikSaatIni());
 
@@ -846,7 +1037,7 @@ void Billiard::update(float dt) {
 
 void Billiard::render() {
     if (status == Status::Menu) {
-        if (setelan.buka) {
+        if (extra.buka) {
             gambarLayarPengaturan(window, font, adaFont);
             return;
         }
@@ -866,8 +1057,9 @@ void Billiard::render() {
             stik.gambar(window, *putih, meja);
     }
 
+    gambarSemuaToast(window, font, adaFont);
     gambarPanelKelompok();
-    if(status == Status::Bermain) gambarTombolJeda();
+    if (status == Status::Bermain) gambarTombolJeda();
     gambarNotif();
 
     if (status == Status::Jeda) renderJeda();
@@ -946,7 +1138,6 @@ void Billiard::gambarNotif() {
     bool isFoul = (notifTeks.find("Pelanggaran") != std::string::npos);
     bool isBolaLawan = (notifTeks.find("Memasukkan bola lawan") != std::string::npos);
 
-    // Merah untuk pelanggaran, oranye untuk bola lawan, hijau untuk info biasa.
     sf::Color warna = isFoul ? sf::Color(220, 85, 85)
                     : isBolaLawan ? sf::Color(230, 165, 65)
                     : sf::Color(86, 198, 128);
@@ -1081,8 +1272,9 @@ void Billiard::renderAturan() {
     garisAtas.setFillColor(sf::Color(48, 53, 64));
     window.draw(garisAtas);
 
-    // Ilustrasi kiri
-    sf::Vector2f posPutih(285.f, 250.f);
+    // Ilustrasi kiri (digeser sedikit ke atas jika mode 2 Pemain agar muat kotak nama)
+    float offsetY = (mode == ModeMain::DuaPemain) ? -25.f : 0.f;
+    sf::Vector2f posPutih(285.f, 250.f + offsetY);
     float sudutIlustrasi = 0.52f;
     sf::Vector2f dir(std::cos(sudutIlustrasi), std::sin(sudutIlustrasi));
 
@@ -1112,9 +1304,37 @@ void Billiard::renderAturan() {
     for (int b = 0; b < 3; ++b) {
         for (int j = 0; j <= b; ++j) {
             float bx = 378.f + b * 20.f;
-            float by = 325.f + (j - b / 2.f) * 23.f;
+            float by = 325.f + offsetY + (j - b / 2.f) * 23.f;
             gambarBolaHias(window, font, false, {bx, by}, 10.5f, warnaTri[kIdx], 0, kIdx == 4);
             kIdx++;
+        }
+    }
+
+    // Kotak Input Nama Pemain 1 & Pemain 2 (Khusus Mode 2 Pemain)
+    if (mode == ModeMain::DuaPemain) {
+        if (adaFont) {
+            sf::Text lblNama("NAMA PEMAIN (KLIK UNTUK UBAH)", font, 11);
+            lblNama.setFillColor(sf::Color(155, 162, 175));
+            lblNama.setPosition(180.f, 372.f);
+            window.draw(lblNama);
+        }
+
+        const sf::FloatRect kotak[2] = { extra.kotakNama1, extra.kotakNama2 };
+        const std::string isi[2] = { extra.nama1, extra.nama2 };
+        for (int i = 0; i < 2; ++i) {
+            bool aktifKotak = (extra.fokusInput == i + 1);
+            gambarRoundRect(window,
+                sf::FloatRect(kotak[i].left - 1.5f, kotak[i].top - 1.5f, kotak[i].width + 3.f, kotak[i].height + 3.f),
+                10.f, aktifKotak ? sf::Color(86, 198, 128) : sf::Color(65, 70, 82));
+            gambarRoundRect(window, kotak[i], 9.f, sf::Color(36, 40, 48));
+
+            if (adaFont) {
+                std::string tampil = isi[i] + (aktifKotak ? "|" : "");
+                sf::Text tNama(tampil, font, 13);
+                tNama.setFillColor(sf::Color::White);
+                tNama.setPosition(kotak[i].left + 10.f, kotak[i].top + 8.f);
+                window.draw(tNama);
+            }
         }
     }
 
@@ -1245,8 +1465,8 @@ void Billiard::renderMenu() {
     gambarTombol(window, font, adaFont, tombolVsBot, "VS BOT", 20,
                  sf::Color(40, 44, 54), sf::Color(58, 64, 76), hoverVsBot,
                  2, sf::Color(75, 82, 95));
-    gambarTombol(window, font, adaFont, setelan.tombolMenu, "PENGATURAN", 18,
-                 sf::Color(40, 44, 54), sf::Color(58, 64, 76), setelan.hMenu,
+    gambarTombol(window, font, adaFont, extra.tombolMenu, "PENGATURAN", 18,
+                 sf::Color(40, 44, 54), sf::Color(58, 64, 76), extra.hMenu,
                  0, sf::Color(75, 82, 95));
 
     if (adaFont) {

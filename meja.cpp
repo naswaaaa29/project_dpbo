@@ -168,41 +168,57 @@ static void gambarKotakBulatMeja(sf::RenderWindow& w, sf::FloatRect r, float rad
     }
 }
 
+void Meja::setTema(int idx) {
+    indeksTema = ((idx % 4) + 4) % 4;
+}
+
 void Meja::gambar(sf::RenderWindow& window) const {
+    // Palet warna 4 tema: {Bingkai Luar, Bevel Dalam, Cushion/Ban, Kain Utama, Bayangan Dalam}
+    struct PaletMeja {
+        sf::Color bingkaiLuar, bevelDalam, ban, kain, bayangan;
+    };
+    const PaletMeja palet[4] = {
+        { sf::Color(86, 52, 26), sf::Color(115, 72, 36), sf::Color(28, 86, 46), sf::Color(44, 126, 70), sf::Color(15, 45, 24) },
+        { sf::Color(32, 36, 44), sf::Color(50, 56, 68), sf::Color(22, 64, 118), sf::Color(35, 98, 175), sf::Color(12, 34, 65) },
+        { sf::Color(54, 32, 26), sf::Color(82, 48, 38), sf::Color(92, 24, 36), sf::Color(138, 38, 56), sf::Color(48, 12, 18) },
+        { sf::Color(74, 58, 68), sf::Color(102, 82, 94), sf::Color(62, 34, 82), sf::Color(95, 54, 124), sf::Color(32, 16, 44) }
+    };
+    const PaletMeja& t = palet[indeksTema];
+
     // 1. Bayangan luar meja
     gambarKotakBulatMeja(window,
         sf::FloatRect(pos.x - 4.f, pos.y + 4.f, ukuran.x + 8.f, ukuran.y + 4.f),
         28.f, sf::Color(0, 0, 0, 110));
 
-    // 2. Bingkai kayu luar (cokelat tua) + list bevel hangat
+    // 2. Bingkai kayu luar + list bevel hangat
     gambarKotakBulatMeja(window,
         sf::FloatRect(pos.x, pos.y, ukuran.x, ukuran.y),
-        26.f, sf::Color(86, 52, 26));
+        26.f, t.bingkaiLuar);
     gambarKotakBulatMeja(window,
         sf::FloatRect(pos.x + 4.f, pos.y + 4.f, ukuran.x - 8.f, ukuran.y - 8.f),
-        23.f, sf::Color(115, 72, 36));
+        23.f, t.bevelDalam);
 
-    // 3. Ban / cushion hijau tua bagian dalam
+    // 3. Ban / cushion bagian dalam
     sf::FloatRect m = areaMain();
     gambarKotakBulatMeja(window,
         sf::FloatRect(m.left - 8.f, m.top - 8.f, m.width + 16.f, m.height + 16.f),
-        14.f, sf::Color(28, 86, 46));
+        14.f, t.ban);
 
-    // 4. Kain hijau utama meja
+    // 4. Kain utama meja
     sf::RectangleShape kain({m.width, m.height});
     kain.setPosition(m.left, m.top);
-    kain.setFillColor(sf::Color(44, 126, 70));
+    kain.setFillColor(t.kain);
     window.draw(kain);
 
-    // 5. Bayangan dalam dari ban ke kain (efek kedalaman)
+    // 5. Bayangan dalam dari ban ke kain
     sf::RectangleShape bayanganAtas({m.width, 10.f});
     bayanganAtas.setPosition(m.left, m.top);
-    bayanganAtas.setFillColor(sf::Color(15, 45, 24, 90));
+    bayanganAtas.setFillColor(sf::Color(t.bayangan.r, t.bayangan.g, t.bayangan.b, 90));
     window.draw(bayanganAtas);
 
     sf::RectangleShape bayanganKiri({10.f, m.height});
     bayanganKiri.setPosition(m.left, m.top);
-    bayanganKiri.setFillColor(sf::Color(15, 45, 24, 70));
+    bayanganKiri.setFillColor(sf::Color(t.bayangan.r, t.bayangan.g, t.bayangan.b, 70));
     window.draw(bayanganKiri);
 
     // 6. Titik diamond putih kecil di bingkai kayu (khas meja billiard)
@@ -237,19 +253,15 @@ void Meja::gambar(sf::RenderWindow& window) const {
     // 8. Semua bola
     for (const auto& b : bola) b.gambar(window);
 }
-
-    int Meja::sisaBola(Kelompok kelompok) const {
-        int sisa = 0;
-
-        for (const auto& b : bola) {
-            if (!b.diMeja() || kelompok == Kelompok::belum)
-                continue;
-
-            if ((kelompok == Kelompok::polos && b.jenis() == Jenis::polos) ||
-                (kelompok == Kelompok::strip && b.jenis() == Jenis::strip)) {
-                sisa++;
+    int Meja::sisaBola(Kelompok k) const {
+    int jumlah = 0;
+    for (const auto& b : bola) {
+        if (b.diMeja()) {
+            if ((k == Kelompok::polos && b.jenis() == Jenis::polos) ||
+                (k == Kelompok::strip && b.jenis() == Jenis::strip)) {
+                jumlah++;
             }
         }
-
-        return sisa;
     }
+    return jumlah;
+}
