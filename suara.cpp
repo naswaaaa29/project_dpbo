@@ -318,7 +318,7 @@ void jedakanMusik(bool jeda) {
 
 void setVolumeMusik(float volume) {
     Data& d = data();
-    d.volumeMusikInduk = std::clamp(volume, 0.f, 100.f);
+    d.volumeMusikInduk = std::max(0.f, std::min(100.f, volume));
     terapkanVolumeMusik(d);
 }
 

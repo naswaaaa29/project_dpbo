@@ -19,6 +19,10 @@ public:
         return namaPemain; 
     }
 
+    void setNama(const std::string& n) {
+        namaPemain = n.empty() ? "Pemain" : n;
+    }
+
     Kelompok kelompok() const {
         return kel; 
     }
