@@ -198,17 +198,21 @@ struct DataPengaturan {
     int  pilihanKesulitan = 1;          // 0 = mudah, 1 = sedang, 2 = sulit
 
     sf::FloatRect tombolMenu{380.f, 420.f, 240.f, 52.f};
-    sf::FloatRect tombolKurang{596.f, 168.f, 58.f, 44.f};
-    sf::FloatRect tombolTambah{666.f, 168.f, 58.f, 44.f};
-    sf::FloatRect tombolSuara{596.f, 258.f, 128.f, 44.f};
+    sf::FloatRect tombolSfxKurang{596.f, 158.f, 58.f, 44.f};
+    sf::FloatRect tombolSfxTambah{666.f, 158.f, 58.f, 44.f};
+    sf::FloatRect tombolMusikKurang{596.f, 214.f, 58.f, 44.f};
+    sf::FloatRect tombolMusikTambah{666.f, 214.f, 58.f, 44.f};
+    sf::FloatRect tombolSuara{596.f, 278.f, 128.f, 44.f};
     sf::FloatRect tombolMudah{500.f, 348.f, 96.f, 44.f};
     sf::FloatRect tombolSedang{604.f, 348.f, 96.f, 44.f};
     sf::FloatRect tombolSulit{708.f, 348.f, 96.f, 44.f};
-    sf::FloatRect tombolKembali{420.f, 440.f, 160.f, 44.f};
+    sf::FloatRect tombolKembali{420.f, 452.f, 160.f, 44.f};
 
     bool hMenu = false;
-    bool hKurang = false, hTambah = false, hSuara = false;
-    bool hMudah = false, hSedang = false, hSulit = false, hKembali = false;
+    bool hSfxKurang = false, hSfxTambah = false;
+    bool hMusikKurang = false, hMusikTambah = false;
+    bool hSuara = false, hMudah = false, hSedang = false, hSulit = false;
+    bool hKembali = false;
 };
 
 DataPengaturan setelan;
@@ -221,7 +225,9 @@ float kesulitanAwalDari(int pilihan) {
 }
 
 void lupakanHoverPengaturan() {
-    setelan.hKurang = setelan.hTambah = setelan.hSuara = false;
+    setelan.hSfxKurang = setelan.hSfxTambah = false;
+    setelan.hMusikKurang = setelan.hMusikTambah = false;
+    setelan.hSuara = false;
     setelan.hMudah = setelan.hSedang = setelan.hSulit = false;
     setelan.hKembali = false;
 }
@@ -237,8 +243,10 @@ void prosesEventPengaturan(const sf::Event& event) {
 
     if (event.type == sf::Event::MouseMoved) {
         sf::Vector2f m((float)event.mouseMove.x, (float)event.mouseMove.y);
-        setelan.hKurang = setelan.tombolKurang.contains(m);
-        setelan.hTambah = setelan.tombolTambah.contains(m);
+        setelan.hSfxKurang = setelan.tombolSfxKurang.contains(m);
+        setelan.hSfxTambah = setelan.tombolSfxTambah.contains(m);
+        setelan.hMusikKurang = setelan.tombolMusikKurang.contains(m);
+        setelan.hMusikTambah = setelan.tombolMusikTambah.contains(m);
         setelan.hSuara = setelan.tombolSuara.contains(m);
         setelan.hMudah = setelan.tombolMudah.contains(m);
         setelan.hSedang = setelan.tombolSedang.contains(m);
@@ -251,12 +259,20 @@ void prosesEventPengaturan(const sf::Event& event) {
         event.mouseButton.button == sf::Mouse::Left) {
         sf::Vector2f m((float)event.mouseButton.x, (float)event.mouseButton.y);
 
-        if (setelan.tombolKurang.contains(m)) {
+        if (setelan.tombolSfxKurang.contains(m)) {
             Suara::setVolume(Suara::volume() - 10.f);
             Suara::klik();
         }
-        else if (setelan.tombolTambah.contains(m)) {
+        else if (setelan.tombolSfxTambah.contains(m)) {
             Suara::setVolume(Suara::volume() + 10.f);
+            Suara::klik();
+        }
+        else if (setelan.tombolMusikKurang.contains(m)) {
+            Suara::setVolumeMusik(Suara::volumeMusik() - 10.f);
+            Suara::klik();
+        }
+        else if (setelan.tombolMusikTambah.contains(m)) {
+            Suara::setVolumeMusik(Suara::volumeMusik() + 10.f);
             Suara::klik();
         }
         else if (setelan.tombolSuara.contains(m)) {
@@ -287,7 +303,7 @@ void prosesEventPengaturan(const sf::Event& event) {
 void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool adaFont) {
     window.clear(sf::Color(20, 23, 28));
 
-    sf::FloatRect kartu(180.f, 60.f, 640.f, 480.f);
+    sf::FloatRect kartu(180.f, 60.f, 640.f, 490.f);
     gambarRoundRect(window,
         sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
         27.5f, sf::Color(55, 60, 72));
@@ -310,29 +326,47 @@ void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool 
     const sf::Color hijau(82, 188, 122);
     const sf::Color hijauTerang(98, 210, 140);
     const sf::Color pinggir(75, 82, 95);
+    const sf::Color angka(86, 198, 128);
 
-    // 1. Volume suara
+    // 1. Volume efek suara (SFX)
     if (adaFont) {
-        sf::Text label("Volume Suara", font, 17);
+        sf::Text label("Volume Efek (SFX)", font, 17);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 178.f);
+        label.setPosition(220.f, 164.f);
         window.draw(label);
 
         sf::Text nilai(std::to_string((int)(Suara::volume() + 0.5f)) + "%", font, 17);
-        nilai.setFillColor(sf::Color(86, 198, 128));
-        teksTengah(nilai, 566.f, 190.f);
+        nilai.setFillColor(angka);
+        teksTengah(nilai, 566.f, 180.f);
         window.draw(nilai);
     }
-    gambarTombol(window, font, adaFont, setelan.tombolKurang, "-", 22,
-                 normal, sorot, setelan.hKurang, 0, pinggir);
-    gambarTombol(window, font, adaFont, setelan.tombolTambah, "+", 22,
-                 normal, sorot, setelan.hTambah, 0, pinggir);
+    gambarTombol(window, font, adaFont, setelan.tombolSfxKurang, "-", 22,
+                 normal, sorot, setelan.hSfxKurang, 0, pinggir);
+    gambarTombol(window, font, adaFont, setelan.tombolSfxTambah, "+", 22,
+                 normal, sorot, setelan.hSfxTambah, 0, pinggir);
 
-    // 2. Suara nyala / bisu
+    // 2. Volume backsound
     if (adaFont) {
-        sf::Text label("Suara", font, 17);
+        sf::Text label("Volume Musik", font, 17);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 268.f);
+        label.setPosition(220.f, 220.f);
+        window.draw(label);
+
+        sf::Text nilai(std::to_string((int)(Suara::volumeMusik() + 0.5f)) + "%", font, 17);
+        nilai.setFillColor(angka);
+        teksTengah(nilai, 566.f, 236.f);
+        window.draw(nilai);
+    }
+    gambarTombol(window, font, adaFont, setelan.tombolMusikKurang, "-", 22,
+                 normal, sorot, setelan.hMusikKurang, 0, pinggir);
+    gambarTombol(window, font, adaFont, setelan.tombolMusikTambah, "+", 22,
+                 normal, sorot, setelan.hMusikTambah, 0, pinggir);
+
+    // 3. Efek suara nyala / bisu (bisu = semua suara, termasuk backsound)
+    if (adaFont) {
+        sf::Text label("Efek Suara", font, 17);
+        label.setFillColor(sf::Color(235, 238, 242));
+        label.setPosition(220.f, 284.f);
         window.draw(label);
     }
     bool nyala = !Suara::bisu();
@@ -341,11 +375,11 @@ void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool 
                  nyala ? hijauTerang : sf::Color(175, 72, 72),
                  setelan.hSuara, 0, pinggir);
 
-    // 3. Kesulitan awal bot
+    // 4. Kesulitan awal bot
     if (adaFont) {
         sf::Text label("Kesulitan Awal Bot", font, 17);
         label.setFillColor(sf::Color(235, 238, 242));
-        label.setPosition(220.f, 358.f);
+        label.setPosition(220.f, 354.f);
         window.draw(label);
     }
     const char* namaTingkat[3] = { "MUDAH", "SEDANG", "SULIT" };
@@ -365,7 +399,7 @@ void gambarLayarPengaturan(sf::RenderWindow& window, const sf::Font& font, bool 
     if (adaFont) {
         sf::Text hint("Tekan ESC untuk kembali", font, 13);
         hint.setFillColor(sf::Color(145, 152, 165));
-        teksTengah(hint, 500.f, 512.f);
+        teksTengah(hint, 500.f, 522.f);
         window.draw(hint);
     }
 
@@ -404,6 +438,10 @@ Billiard::Billiard()
     
     Suara::muat("sfx");
     Suara::setVolume(80.f);
+
+    Suara::muatMusik("sfx");
+    Suara::setVolumeMusik(45.f);
+    Suara::putarMusik();
 }
 
 void Billiard::jalan() {
@@ -673,6 +711,7 @@ void Billiard::mulaiGame() {
 
 void Billiard::bukaJeda() {
     Suara::jeda();
+    Suara::jedakanMusik(true);
     aktif -> batalkanTembakan();
     hoverJeda = false;
     hoverLanjutkan = hoverKeluarJeda = false;
@@ -681,6 +720,7 @@ void Billiard::bukaJeda() {
 
 void Billiard::lanjutDariJeda(){
     Suara::jeda();
+    Suara::jedakanMusik(false);
     status = Status::Bermain;
     jam.restart();
 }
@@ -756,9 +796,22 @@ void Billiard::selesaiTembakan() {
         return;
     }
 
+    // Keterangan yang tampil setelah tembakan selesai.
+    std::string info;
     if (belumPunyaKelompok && aktif->kelompok() != Kelompok::belum) {
-        notifTeks = aktif->nama() + " mendapat bola " + namaKelompok(aktif->kelompok()) + "  |  " + lawan->nama() + " mendapat bola " + namaKelompok(lawan ->kelompok());
+        info = aktif->nama() + " mendapat bola " + namaKelompok(aktif->kelompok()) +
+               "  |  " + lawan->nama() + " mendapat bola " + namaKelompok(lawan->kelompok());
+    }
 
+    // Memasukkan bola lawan bukan pelanggaran, tapi tetap diberi tahu.
+    if (aturan.alasanTerakhir() == "Memasukkan bola lawan") {
+        if (!info.empty()) info += "  |  ";
+        info += "Memasukkan bola lawan";
+        if (hasil != HasilGiliran::LanjutMain) info += " (giliran pindah)";
+    }
+
+    if (!info.empty()) {
+        notifTeks = info;
         notifSisa = 3.5f;
     }
 
@@ -891,18 +944,22 @@ void Billiard::gambarNotif() {
     float a = std::min(1.f, notifSisa / 0.6f);
     sf::FloatRect kartu(200.f, 14.f, 600.f, 42.f);
     bool isFoul = (notifTeks.find("Pelanggaran") != std::string::npos);
+    bool isBolaLawan = (notifTeks.find("Memasukkan bola lawan") != std::string::npos);
 
-    sf::Color border = isFoul
-        ? sf::Color(220, 85, 85, (sf::Uint8)(220 * a))
-        : sf::Color(86, 198, 128, (sf::Uint8)(220 * a));
+    // Merah untuk pelanggaran, oranye untuk bola lawan, hijau untuk info biasa.
+    sf::Color warna = isFoul ? sf::Color(220, 85, 85)
+                    : isBolaLawan ? sf::Color(230, 165, 65)
+                    : sf::Color(86, 198, 128);
+    sf::Color border(warna.r, warna.g, warna.b, (sf::Uint8)(220 * a));
     gambarRoundRect(window, sf::FloatRect(kartu.left - 1.5f, kartu.top - 1.5f, kartu.width + 3.f, kartu.height + 3.f),
                     22.5f, border);
     gambarRoundRect(window, kartu, 21.f, sf::Color(28, 31, 38, (sf::Uint8)(240 * a)));
 
     sf::Text t(notifTeks, font, 15);
-    t.setFillColor(isFoul
-        ? sf::Color(245, 110, 110, (sf::Uint8)(255 * a))
-        : sf::Color(86, 198, 128, (sf::Uint8)(255 * a)));
+    sf::Color warnaTeks = isFoul ? sf::Color(245, 110, 110)
+                       : isBolaLawan ? sf::Color(240, 185, 90)
+                       : sf::Color(86, 198, 128);
+    t.setFillColor(sf::Color(warnaTeks.r, warnaTeks.g, warnaTeks.b, (sf::Uint8)(255 * a)));
     teksTengah(t, 500.f, 35.f);
     window.draw(t);
 }
@@ -1066,7 +1123,7 @@ void Billiard::renderAturan() {
     const char* isiAturan[3] = {
         "Masukkan bola ke dalam lubang\nuntuk memenangkan permainan.",
         "Arahkan stik dan lakukan tembakan\nuntuk memasukkan bola.",
-        "Putih masuk, tidak kena bola,\natau kena lawan duluan: giliran pindah."
+        "Bola putih masuk lubang: giliran\npindah. Bola lawan masuk hanya\nketerangan, bukan pelanggaran."
     };
 
     for (int i = 0; i < 3; ++i) {

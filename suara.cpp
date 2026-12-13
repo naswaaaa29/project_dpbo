@@ -13,28 +13,31 @@
 
 namespace {
 
+// Berapa bunyi yang boleh berbunyi bersamaan (tabrakan bisa
+// terjadi banyak sekaligus saat break).
 const int MAKS_SUARA_SERENTAK = 16;
 const int JUMLAH_EFEK = (int)Suara::Efek::JUMLAH;
 
 struct Konfigurasi {
-    const char* namaBerkas;
-    float volumeDasar;
-    float jedaMs;
-    float pitchMin;
+    const char* namaBerkas;  // tanpa ekstensi
+    float volumeDasar;       // 0..100, sebelum dikali volume induk
+    float jedaMs;            // jarak minimal antar bunyi yang sama
+    float pitchMin;          // variasi nada supaya tidak monoton
     float pitchMaks;
 };
 
+// Urutan HARUS sama dengan enum Efek di suara.h
 const Konfigurasi KONFIG[JUMLAH_EFEK] = {
-    {"pukulan", 85.f,  40.f, 0.96f, 1.04f},
-    {"tabrakan_bola", 70.f,  22.f, 0.90f, 1.12f},
-    {"tabrakan_dinding", 50.f,  60.f, 0.92f, 1.10f},
-    {"bola_masuk", 85.f,  60.f, 0.94f, 1.06f},
-    {"bola_masuk_putih", 85.f,  60.f, 1.00f, 1.00f},
-    {"pelanggaran", 75.f, 400.f, 1.00f, 1.00f},
-    {"menang", 90.f, 600.f, 1.00f, 1.00f},
-    {"kalah", 85.f, 600.f, 1.00f, 1.00f},
-    {"klik", 55.f,  40.f, 1.00f, 1.00f},
-    {"jeda", 65.f, 150.f, 1.00f, 1.00f},
+    /* Pukulan         */ {"pukulan",          85.f,  40.f, 0.96f, 1.04f},
+    /* TabrakanBola    */ {"tabrakan_bola",    70.f,  22.f, 0.90f, 1.12f},
+    /* TabrakanDinding */ {"tabrakan_dinding", 50.f,  60.f, 0.92f, 1.10f},
+    /* BolaMasuk       */ {"bola_masuk",       85.f,  60.f, 0.94f, 1.06f},
+    /* BolaPutihMasuk  */ {"bola_masuk_putih", 85.f,  60.f, 1.00f, 1.00f},
+    /* Pelanggaran     */ {"pelanggaran",      75.f, 400.f, 1.00f, 1.00f},
+    /* Menang          */ {"menang",           90.f, 600.f, 1.00f, 1.00f},
+    /* Kalah           */ {"kalah",            85.f, 600.f, 1.00f, 1.00f},
+    /* Klik            */ {"klik",             55.f,  40.f, 1.00f, 1.00f},
+    /* Jeda            */ {"jeda",             65.f, 150.f, 1.00f, 1.00f},
 };
 
 struct BankSuara {
@@ -51,9 +54,16 @@ struct Data {
     bool  sudahMuat = false;
     int   giliran = 0;
 
+    // Backsound (musik latar).
+    sf::Music musik;
+    float volumeMusikInduk = 45.f;
+    bool  musikSiap = false;
+    bool  musikDijeda = false;
+
     Data() { terakhir.fill(-1000000.f); }
 };
 
+// Satu objek global, dibuat saat pertama dipakai.
 Data& data() {
     static Data d;
     return d;
@@ -71,29 +81,15 @@ float acak(float bawah, float atas) {
     return dist(rng);
 }
 
+// Sengaja cek file dulu supaya SFML tidak membanjiri konsol
+// dengan pesan error untuk setiap path yang tidak ada.
 bool berkasAda(const std::string& jalur) {
     std::ifstream f(jalur.c_str(), std::ios::binary);
     return f.good();
 }
 
-sf::Sound* ambilSlot(Data& d) {
-    for (auto& s : d.kolam)
-        if (s.getStatus() == sf::Sound::Stopped) return &s;
-
-    for (int i = 0; i < MAKS_SUARA_SERENTAK; ++i) {
-        int idx = (d.giliran + i) % MAKS_SUARA_SERENTAK;
-        if (d.kolam[idx].getStatus() != sf::Sound::Playing) return &d.kolam[idx];
-    }
-    return nullptr;
-}
-
-}
-
-namespace Suara {
-
-void muat(const std::string& folder) {
-    Data& d = data();
-
+// Daftar folder yang dicari, urut dari yang paling spesifik.
+std::vector<std::string> daftarTempat(const std::string& folder) {
     std::vector<std::string> tempat;
     auto tambah = [&tempat](const std::string& f) {
         if (f.empty()) return;
@@ -112,6 +108,33 @@ void muat(const std::string& folder) {
     tambah("assets/");
     tambah("audio/");
     tambah("sound/");
+    return tempat;
+}
+
+// Volume musik: 0 saat bisu, kalau tidak sesuai setelan Volume Musik.
+void terapkanVolumeMusik(Data& d) {
+    d.musik.setVolume(d.modeBisu ? 0.f : d.volumeMusikInduk);
+}
+
+// Ambil sf::Sound yang sedang bebas. Nullptr kalau semua sedang bunyi.
+sf::Sound* ambilSlot(Data& d) {
+    for (auto& s : d.kolam)
+        if (s.getStatus() == sf::Sound::Stopped) return &s;
+
+    for (int i = 0; i < MAKS_SUARA_SERENTAK; ++i) {
+        int idx = (d.giliran + i) % MAKS_SUARA_SERENTAK;
+        if (d.kolam[idx].getStatus() != sf::Sound::Playing) return &d.kolam[idx];
+    }
+    return nullptr;
+}
+
+}
+
+namespace Suara {
+
+void muat(const std::string& folder) {
+    Data& d = data();
+    const std::vector<std::string> tempat = daftarTempat(folder);
 
     static const char* ekstensi[] = {".wav", ".ogg", ".flac"};
 
@@ -161,7 +184,7 @@ void mainkan(Efek e, float skalaVolume) {
     const Konfigurasi& k = KONFIG[i];
     const float sekarang = sekarangMs();
 
-    //Agar ga bunyi terus-terusan untuk efek yang sama.
+    // Jangan bunyi terus-terusan untuk efek yang sama.
     if (sekarang - d.terakhir[i] < k.jedaMs) return;
     d.terakhir[i] = sekarang;
 
@@ -210,8 +233,10 @@ void setVolume(float volume) { data().volumeInduk = std::clamp(volume, 0.f, 100.
 float volume()               { return data().volumeInduk; }
 
 void bisukan(bool b) {
-    data().modeBisu = b;
+    Data& d = data();
+    d.modeBisu = b;
     if (b) hentikanSemua();
+    terapkanVolumeMusik(d);
 }
 
 bool bisu()        { return data().modeBisu; }
@@ -226,6 +251,84 @@ bool tersedia(Efek e) {
     if (!d.sudahMuat) muat();
     const int i = (int)e;
     return i >= 0 && i < JUMLAH_EFEK && d.bank[i].siap;
+}
+
+// ---------------- musik latar ----------------
+
+void muatMusik(const std::string& folder) {
+    Data& d = data();
+    d.musikSiap = false;
+    d.musikDijeda = false;
+
+    static const char* nama[] = {"backsound", "musik"};
+    // .mp3 hanya bisa diputar di SFML 2.6 ke atas. SFML 2.5 harus .ogg/.wav/.flac.
+    static const char* ekstensi[] = {".mp3", ".ogg", ".wav", ".flac"};
+    const std::vector<std::string> tempat = daftarTempat(folder);
+
+    for (const char* n : nama) {
+        for (const std::string& t : tempat) {
+            for (const char* e : ekstensi) {
+                const std::string jalur = t + n + e;
+                if (!berkasAda(jalur)) continue;
+                if (d.musik.openFromFile(jalur)) {
+                    d.musikSiap = true;
+                    break;
+                }
+            }
+            if (d.musikSiap) break;
+        }
+        if (d.musikSiap) break;
+    }
+
+    if (!d.musikSiap) {
+        std::cerr << "[Suara] Backsound tidak ditemukan. Taruh backsound.ogg atau "
+                     "backsound.wav di folder \"" << folder << "\". "
+                     "Game tetap jalan tanpa backsound.\n";
+        return;
+    }
+
+    d.musik.setLoop(true);
+    terapkanVolumeMusik(d);
+}
+
+void putarMusik() {
+    Data& d = data();
+    if (!d.musikSiap) return;
+    d.musikDijeda = false;
+    terapkanVolumeMusik(d);
+    if (d.musik.getStatus() != sf::Music::Playing) d.musik.play();
+}
+
+void hentikanMusik() {
+    Data& d = data();
+    d.musikDijeda = false;
+    d.musik.stop();
+}
+
+void jedakanMusik(bool jeda) {
+    Data& d = data();
+    if (!d.musikSiap) return;
+    if (jeda) {
+        d.musik.pause();
+        d.musikDijeda = true;
+    } else {
+        d.musikDijeda = false;
+        terapkanVolumeMusik(d);
+        d.musik.play();
+    }
+}
+
+void setVolumeMusik(float volume) {
+    Data& d = data();
+    d.volumeMusikInduk = std::clamp(volume, 0.f, 100.f);
+    terapkanVolumeMusik(d);
+}
+
+float volumeMusik() { return data().volumeMusikInduk; }
+
+bool musikTersedia() {
+    Data& d = data();
+    return d.musikSiap;
 }
 
 }

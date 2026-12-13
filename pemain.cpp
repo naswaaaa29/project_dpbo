@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <cmath>
+#include "suara.h"
 
 bool PemainManusia::ambilTembakan(const Meja& meja, const sf::RenderWindow& window, Tembakan& hasil) {
     const Bola* putih = nullptr;
@@ -21,8 +22,21 @@ bool PemainManusia::ambilTembakan(const Meja& meja, const sf::RenderWindow& wind
     float sudut = std::atan2(m.y - p.y, m.x - p.x);
 
     bool tekan = sf::Mouse::isButtonPressed(sf::Mouse::Left);
+    bool kanan = sf::Mouse::isButtonPressed(sf::Mouse::Right);
 
-    if (tekan) {
+    // Klik kanan saat menahan klik kiri = batalkan tembakan.
+    // Tombol kiri harus dilepas dulu sebelum bisa menarik lagi.
+    if (kanan && menahan) {
+        menahan = false;
+        kekuatan = 0.f;
+        bidik = { sudut, 0.f };
+        perluLepas = true;
+        Suara::klik();
+    }
+
+    if (!tekan) perluLepas = false;
+
+    if (tekan && !perluLepas) {
         if (!menahan) {          
             menahan = true;
             kekuatan = 0.f;

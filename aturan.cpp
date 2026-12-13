@@ -61,13 +61,9 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
     if (putihMasuk) {
         pelanggaran = true;
         alasan = "Bola putih masuk lubang";
-    } else if (kontakPertama != -1 && kelompokSebelum != Kelompok::belum && sisaSebelum > 0) {
-        Jenis kena = jenisDariNomor(kontakPertama);
-        if (kena != Jenis::hitam && kelompokDari(kena) != kelompokSebelum) {
-            pelanggaran = true;
-            alasan = "Bola lawan kena duluan";
-        }
     }
+    // Kena bola lawan duluan BUKAN pelanggaran di game ini. Pemain
+    // bebas memukul bola mana saja lebih dulu.
 
     if (kelompokSebelum == Kelompok::belum && !pelanggaran) {
         for (Jenis j : masukTembakanIni) {
@@ -82,6 +78,7 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
     }
 
     int masukSendiri = 0;
+    int masukLawan = 0;
     for (Jenis j : masukTembakanIni) {
         Kelompok k = kelompokDari(j);
         if (k == Kelompok::belum) continue;
@@ -90,8 +87,14 @@ HasilGiliran Aturan::evaluasi(Pemain& penembak, Pemain& lawan, const Meja& meja)
             masukSendiri++;
         } else if (k == lawan.kelompok()) {
             lawan.tambahMasuk();
+            masukLawan++;
         }
     }
+
+    // Memasukkan bola lawan juga bukan pelanggaran. Alasannya tetap
+    // dicatat supaya layar bisa menulis "Memasukkan bola lawan".
+    if (masukLawan > 0 && !pelanggaran && !hitamMasuk)
+        alasan = "Memasukkan bola lawan";
 
     HasilGiliran hasil;
     if (hitamMasuk) {
